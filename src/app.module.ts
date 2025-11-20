@@ -6,8 +6,16 @@ import { DatabaseModule } from './database/database.module';
 import { UsersModule } from './users/user.module';
 import { AuthModule } from './auth/auth.module';
 import { ChatModule } from './chat/chat.module';
+import { PomodoroModule } from './pomodoro/pomodoro.module';
 @Module({
-  imports: [AppConfigModule, DatabaseModule, UsersModule, AuthModule, ChatModule],
+  imports: [
+    AppConfigModule,
+    DatabaseModule,
+    UsersModule,
+    AuthModule,
+    ChatModule,
+    PomodoroModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
