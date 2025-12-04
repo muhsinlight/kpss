@@ -1,24 +1,18 @@
-import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
-import * as ocr from '@paddlejs-models/ocr';
+import { Injectable, Logger } from '@nestjs/common';
+import * as Tesseract from 'tesseract.js';
 
 @Injectable()
-export class OcrService implements OnModuleInit {
+export class OcrService {
   private readonly logger = new Logger(OcrService.name);
-
-  async onModuleInit() {
-    try {
-      // PaddleJS models usually require initialization
-      await ocr.init();
-      this.logger.log('PaddleOCR initialized successfully');
-    } catch (error) {
-      this.logger.error('Failed to initialize PaddleOCR', error);
-    }
-  }
 
   async recognizeText(imagePath: string): Promise<string> {
     try {
-      const result = await ocr.recognize(imagePath);
-      return result.text;
+      this.logger.log(`Starting OCR for image: ${imagePath}`);
+      const result = await Tesseract.recognize(imagePath, 'tur+eng', {
+        logger: (m: any) => this.logger.debug(m),
+      });
+      
+      return result.data.text;
     } catch (error) {
       this.logger.error('OCR Error:', error);
       throw new Error('Failed to process image');
