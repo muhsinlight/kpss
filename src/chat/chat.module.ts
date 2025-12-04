@@ -9,6 +9,6 @@ import { AuthModule } from 'src/auth/auth.module';
   imports: [AuthModule],
   controllers: [ChatController],
   providers: [ChatService, ChatGateway, GeminiService],
-  exports: [ChatService],
+  exports: [ChatService, GeminiService],
 })
 export class ChatModule {}

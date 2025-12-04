@@ -13,27 +13,20 @@ export class User {
   id!: string;
 
   @Column({ unique: true })
-  username: string;
+  username!: string;
 
   @Column()
-  password: string;
+  password!: string;
 
   @Column()
-  fullName: string;
+  fullName!: string;
 
   @Column({ type: 'varchar', default: 'STUDENT' })
-  role: UserRole;
+  role: UserRole = 'STUDENT';
 
   @CreateDateColumn()
   createdAt!: Date;
 
   @UpdateDateColumn()
   updatedAt!: Date;
-
-  constructor(username: string, password: string, fullName: string) {
-    this.username = username;
-    this.password = password;
-    this.fullName = fullName;
-    this.role = 'STUDENT';
-  }
 }

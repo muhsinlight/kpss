@@ -9,6 +9,7 @@ import { ChatModule } from './chat/chat.module';
 import { PomodoroModule } from './pomodoro/pomodoro.module';
 import { LessonsModule } from './lessons/lessons.module';
 import { OcrModule } from './ocr/ocr.module';
+import { MathSolverModule } from './math-solver/math-solver.module';
 @Module({
   imports: [
     AppConfigModule,
@@ -19,6 +20,7 @@ import { OcrModule } from './ocr/ocr.module';
     PomodoroModule,
     LessonsModule,
     OcrModule,
+    MathSolverModule,
   ],
   controllers: [AppController],
   providers: [AppService],
