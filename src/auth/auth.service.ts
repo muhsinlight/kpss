@@ -26,9 +26,10 @@ export class AuthService {
       access_token: generateToken(payload),
     };
   }
-    async validateUser(username: string, pass: string): Promise<any> {
+  async validateUser(username: string, pass: string): Promise<any> {
     const user = await this.userService.findByUsername(username);
-    if (user && await comparePassword(pass, user.password)) {
+    if (user && (await comparePassword(pass, user.password))) {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { password, ...result } = user;
       return result;
     }

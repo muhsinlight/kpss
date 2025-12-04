@@ -7,6 +7,8 @@ import { UsersModule } from './users/user.module';
 import { AuthModule } from './auth/auth.module';
 import { ChatModule } from './chat/chat.module';
 import { PomodoroModule } from './pomodoro/pomodoro.module';
+import { LessonsModule } from './lessons/lessons.module';
+import { OcrModule } from './ocr/ocr.module';
 @Module({
   imports: [
     AppConfigModule,
@@ -15,6 +17,8 @@ import { PomodoroModule } from './pomodoro/pomodoro.module';
     AuthModule,
     ChatModule,
     PomodoroModule,
+    LessonsModule,
+    OcrModule,
   ],
   controllers: [AppController],
   providers: [AppService],
