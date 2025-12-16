@@ -11,8 +11,26 @@ import { LessonsModule } from './lessons/lessons.module';
 import { OcrModule } from './ocr/ocr.module';
 import { MathSolverModule } from './math-solver/math-solver.module';
 import { StatsModule } from './stats/stats.module';
+import { QuizModule } from './quiz/quiz.module';
+import { WinstonModule, utilities as nestWinstonModuleUtilities } from 'nest-winston';
+import * as winston from 'winston';
+
 @Module({
   imports: [
+    WinstonModule.forRoot({
+      transports: [
+        new winston.transports.Console({
+          format: winston.format.combine(
+            winston.format.timestamp(),
+            winston.format.ms(),
+            nestWinstonModuleUtilities.format.nestLike('KPSS_App', {
+              prettyPrint: true,
+              colors: true,
+            }),
+          ),
+        }),
+      ],
+    }),
     AppConfigModule,
     DatabaseModule,
     UsersModule,
@@ -23,6 +41,7 @@ import { StatsModule } from './stats/stats.module';
     OcrModule,
     MathSolverModule,
     StatsModule,
+    QuizModule,
   ],
   controllers: [AppController],
   providers: [AppService],
