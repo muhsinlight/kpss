@@ -10,6 +10,7 @@ import { PomodoroModule } from './pomodoro/pomodoro.module';
 import { LessonsModule } from './lessons/lessons.module';
 import { OcrModule } from './ocr/ocr.module';
 import { MathSolverModule } from './math-solver/math-solver.module';
+import { StatsModule } from './stats/stats.module';
 @Module({
   imports: [
     AppConfigModule,
@@ -21,6 +22,7 @@ import { MathSolverModule } from './math-solver/math-solver.module';
     LessonsModule,
     OcrModule,
     MathSolverModule,
+    StatsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
