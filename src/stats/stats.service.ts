@@ -2,8 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ExamResult } from './exam-result.entity';
-import { StudyDuration } from './study-duration.entity';
 import { User } from '../users/user.entity';
+import { StudyDuration } from './study-duration.entity';
+import { GamificationService } from 'src/gamification/gamification.service';
+import { GoalType } from '../gamification/daily-goal.entity';
 
 @Injectable()
 export class StatsService {
@@ -14,6 +16,7 @@ export class StatsService {
     private studyRepo: Repository<StudyDuration>,
     @InjectRepository(User)
     private userRepo: Repository<User>,
+    private readonly gamificationService: GamificationService,
   ) {}
 
   private async checkLevelUp(user: User, earnedXp: number) {
@@ -58,13 +61,17 @@ export class StatsService {
 
     // Gamification: Her doğru cevap 10 XP
     const earnedXp = correct * 10;
-    const levelInfo = await this.checkLevelUp(user, earnedXp);
+    const levelInfo = await this.gamificationService.addXp(user, earnedXp);
+    
+    // Görev İlerlemesi
+    const questUpdates = await this.gamificationService.updateProgress(user, GoalType.SOLVE_QUESTION, correct);
 
     return {
       ...result,
       gamification: {
         earnedXp,
-        ...levelInfo
+        ...levelInfo,
+        questUpdates
       }
     };
   }
@@ -113,9 +120,14 @@ export class StatsService {
     entry.durationSeconds += seconds;
     await this.studyRepo.save(entry);
 
+    const minutes = Math.floor(seconds / 60);
+
     // Gamification: Her 1 dakika çalışma 1 XP
-    const earnedXp = Math.floor(seconds / 60);
-    const levelInfo = await this.checkLevelUp(user, earnedXp);
+    const earnedXp = minutes; // 1 XP per minute
+    const levelInfo = await this.gamificationService.addXp(user, earnedXp);
+
+    // Görev İlerlemesi
+    const questUpdates = await this.gamificationService.updateProgress(user, GoalType.STUDY_DURATION, minutes);
 
     const LIMIT_SECONDS = 12 * 60 * 60; // 12 hours
     const warning = entry.durationSeconds >= LIMIT_SECONDS;
@@ -127,7 +139,8 @@ export class StatsService {
       message: warning ? 'Bugün çok çalıştın, biraz dinlenmeyi ve sosyalleşmeyi unutma!' : 'Çalışmaya devam!',
       gamification: {
         earnedXp,
-        ...levelInfo
+        ...levelInfo,
+        questUpdates
       }
     };
   }

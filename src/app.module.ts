@@ -14,6 +14,7 @@ import { StatsModule } from './stats/stats.module';
 import { QuizModule } from './quiz/quiz.module';
 import { WinstonModule, utilities as nestWinstonModuleUtilities } from 'nest-winston';
 import * as winston from 'winston';
+import { GamificationModule } from './gamification/gamification.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import * as winston from 'winston';
     MathSolverModule,
     StatsModule,
     QuizModule,
+    GamificationModule
   ],
   controllers: [AppController],
   providers: [AppService],

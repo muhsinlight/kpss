@@ -3,13 +3,15 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ExamResult } from './exam-result.entity';
 import { StatsController } from './stats.controller';
 import { StatsService } from './stats.service';
-
-
 import { StudyDuration } from './study-duration.entity';
 import { User } from '../users/user.entity';
+import { GamificationModule } from '../gamification/gamification.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ExamResult, StudyDuration, User])],
+  imports: [
+    TypeOrmModule.forFeature([ExamResult, StudyDuration, User]),
+    GamificationModule
+  ],
   controllers: [StatsController],
   providers: [StatsService],
   exports: [StatsService],
