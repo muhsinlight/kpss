@@ -28,4 +28,14 @@ export class StatsController {
       return errorResponse(res, error.message || 'İstatistikler alınırken hata oluştu');
     }
   }
+
+  @Post('study-time')
+  async addStudyTime(@Res() res: Response, @Request() req: any, @Body('seconds') seconds: number) {
+    try {
+      const result = await this.statsService.addStudyTime(req.user, seconds);
+      return successResponse(res, result, result.message);
+    } catch (error: any) {
+      return errorResponse(res, error.message || 'Süre eklenirken hata oluştu');
+    }
+  }
 }
