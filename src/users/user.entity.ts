@@ -24,6 +24,16 @@ export class User {
   @Column({ type: 'varchar', default: 'STUDENT' })
   role: UserRole = 'STUDENT';
 
+  @Column({ default: 1 })
+  level: number = 1;
+
+  @Column({ default: 0 })
+  xp: number = 0;
+
+  @Column({ default: 0 })
+  rewardPoints: number = 0;
+
+
   @CreateDateColumn()
   createdAt!: Date;
 

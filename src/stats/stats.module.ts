@@ -6,9 +6,10 @@ import { StatsService } from './stats.service';
 
 
 import { StudyDuration } from './study-duration.entity';
+import { User } from '../users/user.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ExamResult, StudyDuration])],
+  imports: [TypeOrmModule.forFeature([ExamResult, StudyDuration, User])],
   controllers: [StatsController],
   providers: [StatsService],
   exports: [StatsService],

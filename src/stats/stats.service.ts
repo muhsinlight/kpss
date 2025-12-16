@@ -12,7 +12,38 @@ export class StatsService {
     private repo: Repository<ExamResult>,
     @InjectRepository(StudyDuration)
     private studyRepo: Repository<StudyDuration>,
+    @InjectRepository(User)
+    private userRepo: Repository<User>,
   ) {}
+
+  private async checkLevelUp(user: User, earnedXp: number) {
+    user.xp += earnedXp;
+    let leveledUp = false;
+    let reward = 0;
+
+    // Her seviye için gereken XP: Level * 100
+    // Örneğin Level 1 -> 2 için 100 XP
+    // Level 2 -> 3 için 200 XP
+    const requiredXp = user.level * 100;
+
+    if (user.xp >= requiredXp) {
+      user.level += 1;
+      user.xp -= requiredXp; // XP'yi sıfırlama veya artan kısmı devretme
+      user.rewardPoints += 50; // Her level atlamada 50 puan ödül
+      leveledUp = true;
+      reward = 50;
+    }
+
+    await this.userRepo.save(user);
+
+    return {
+      leveledUp,
+      newLevel: user.level,
+      currentXp: user.xp,
+      requiredXp: user.level * 100,
+      reward,
+    };
+  }
 
   async addResult(user: User, lessonName: string, correct: number, incorrect: number, empty: number, topicName?: string) {
     const result = this.repo.create({
@@ -23,11 +54,23 @@ export class StatsService {
       emptyCount: empty,
       topicName
     });
-    return this.repo.save(result);
+    await this.repo.save(result);
+
+    // Gamification: Her doğru cevap 10 XP
+    const earnedXp = correct * 10;
+    const levelInfo = await this.checkLevelUp(user, earnedXp);
+
+    return {
+      ...result,
+      gamification: {
+        earnedXp,
+        ...levelInfo
+      }
+    };
   }
 
   async getUserStats(userId: string) {
-    return this.repo
+    const stats = await this.repo
       .createQueryBuilder('result')
       .select('result.lessonName', 'lesson')
       .addSelect('SUM(result.correctCount)', 'totalCorrect')
@@ -36,6 +79,18 @@ export class StatsService {
       .where('result.userId = :userId', { userId })
       .groupBy('result.lessonName')
       .getRawMany();
+
+    const user = await this.userRepo.findOne({ where: { id: userId } });
+    
+    return {
+      stats,
+      userLevel: {
+        level: user?.level || 1,
+        xp: user?.xp || 0,
+        rewardPoints: user?.rewardPoints || 0,
+        nextLevelXp: (user?.level || 1) * 100
+      }
+    };
   }
 
   async addStudyTime(user: User, seconds: number) {
@@ -58,6 +113,10 @@ export class StatsService {
     entry.durationSeconds += seconds;
     await this.studyRepo.save(entry);
 
+    // Gamification: Her 1 dakika çalışma 1 XP
+    const earnedXp = Math.floor(seconds / 60);
+    const levelInfo = await this.checkLevelUp(user, earnedXp);
+
     const LIMIT_SECONDS = 12 * 60 * 60; // 12 hours
     const warning = entry.durationSeconds >= LIMIT_SECONDS;
 
@@ -66,6 +125,10 @@ export class StatsService {
       totalSeconds: entry.durationSeconds,
       warning,
       message: warning ? 'Bugün çok çalıştın, biraz dinlenmeyi ve sosyalleşmeyi unutma!' : 'Çalışmaya devam!',
+      gamification: {
+        earnedXp,
+        ...levelInfo
+      }
     };
   }
 }
