@@ -1,98 +1,130 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# 🚀 AI-Powered KPSS Assistant Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Bu proje, KPSS (Kamu Personeli Seçme Sınavı) hazırlık sürecini yapay zeka ile kişiselleştiren, verimliliği artıran ve oyunlaştıran (gamification) gelişmiş bir backend API servisidir.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+> **Motto:** Sadece çalışmak yetmez, akıllı çalışmak gerekir. 💡
 
-## Description
+---
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## 🔥 Öne Çıkan Özellikler
 
-## Project setup
+### 🤖 1. Yapay Zeka (AI) Entegrasyonu
+*   **Akıllı Soru Üretimi:** *Google Gemini AI* kullanarak, seçtiğiniz konudan (Örn: "Osmanlı Kuruluş Dönemi") anında özgün, müfredata uygun ve açıklamalı sorular üretir.
+*   **Sohbet Asistanı:** Kullanıcının sorularını doğal dilde yanıtlar, eğitim koçu gibi davranır.
+*   **RAG (Retrieval-Augmented Generation):** Veritabanındaki binlerce soruyu tarayıp, benzer soruları ve çözümleri getirir.
 
+### 🎮 2. Oyunlaştırma (Gamification) & Görev Sistemi
+*   **XP ve Level Sistemi:** Her bir dakikalık çalışma 1 XP, her doğru cevap 10 XP kazandırır. Level atladıkça ödül puanları toplanır.
+*   **Günlük Görevleri:** Sistem her gün otomatik görev atar (Örn: "Bugün 20 soru çöz").
+*   **Strategy Pattern Mimarisi:** Görev tipleri SOLID prensiplerine uygun olarak genişletilebilir handlers (`QuestionGoalHandler`, `StudyGoalHandler`) ile yönetilir.
+
+### 🍅 3. Verimlilik Araçları
+*   **Pomodoro Sayacı:** Kişiselleştirilebilir çalışma/mola süreleri.
+*   **12 Saat Uyarısı:** Öğrencinin sağlığı için günlük çalışma süresi 12 saati geçerse sistem akıllı uyarı verir.
+*   **İstatistik Takibi:** Hangi dersten ne kadar başarılı olunduğu detaylı grafik verileriyle sunulur.
+
+### 🛡️ 4. Güvenlik ve Altyapı
+*   **JWT Auth:** Güvenli kimlik doğrulama.
+*   **Winston Logger:** Profesyonel, renkli ve yapılandırılmış log yönetimi.
+*   **Global Response Wrapper:** Tüm API cevapları standart `{ status: 'success', data: ... }` formatındadır.
+
+---
+
+## 🛠️ Teknoloji Yığını
+
+| Teknoloji | Amaç |
+|_|_|
+| **NestJS** | Ana Framework (Modüler & Scalable) |
+| **Google Gemini AI** | Üretken Yapay Zeka (LLM) |
+| **PostgreSQL** | İlişkisel Veritabanı |
+| **TypeORM** | ORM (Veritabanı Yönetimi) |
+| **JWT (Passport)** | Kimlik Doğrulama |
+| **Winston** | Gelişmiş Loglama |
+| **TypeScript** | Tip Güvenliği |
+
+---
+
+## 🚀 Kurulum ve Çalıştırma
+
+### 1. Projeyi Klonlayın
 ```bash
-$ npm install
+git clone https://github.com/username/kpss-backend.git
+cd kpss-backend
 ```
 
-## Compile and run the project
-
+### 2. Bağımlılıkları Yükleyin
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm install
 ```
 
-## Run tests
-
-```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+### 3. Çevresel Değişkenleri (.env) Ayarlayın
+Ana dizinde `.env` dosyası oluşturun ve aşağıdaki ayarları yapın:
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=sifreniz
+DB_DATABASE=kpss_db
+JWT_SECRET=gizli_anahtar_kelimeniz
+GEMINI_API_KEY=google_gemini_api_key
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
+### 4. Admin Kullanıcısı Oluşturma (Seed)
+İlk çalıştırmada veritabanına admin kullanıcısı eklemek için:
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run seed
+```
+*(Admin: `admin@kpss.com` / `Password123.`)*
+
+### 5. Uygulamayı Başlatın
+```bash
+# Geliştirme (Development) Modu
+npm run start:dev
+```
+API adresi: `http://localhost:3000/api`
+
+---
+
+## 📂 Proje Mimarisi
+
+Bu proje **Modüler Mimari** kullanılarak tasarlanmıştır. Her özellik kendi modülünde, kendi sorumluluğundadır (SRP).
+
+```
+src/
+├── app.module.ts          # Ana Modül
+├── auth/                  # Kimlik Doğrulama
+├── chat/                  # AI Sohbet & Gemini Servisi
+├── common/                # Ortak Yardımcı Sınıflar (Response, Logger)
+├── gamification/          # Oyunlaştırma (Strategy Pattern Burada!)
+│   ├── handlers/          # Görev İşleyiciler (StudyGoal, QuestionGoal)
+│   ├── xp-system.ts       # XP Hesaplama Motoru
+│   └── ...
+├── pomodoro/              # Pomodoro Sayacı
+├── quiz/                  # Soru Üretim Modülü
+├── stats/                 # İstatistik & Analiz
+└── users/                 # Kullanıcı Yönetimi
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+---
 
-## Resources
+## ✨ API Endpoints (Örnekler)
 
-Check out a few resources that may come in handy when working with NestJS:
+### 🧩 Quiz (Soru Üret)
+*   **POST** `/api/quiz/generate`
+*   Body: `{ "topic": "Matematik Türev" }`
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+### 📊 İstatistik Ekle
+*   **POST** `/api/stats/add`
+*   Body: `{ "lesson": "Tarih", "correct": 10, "incorrect": 2, "empty": 0 }`
+*   *Bu istek sonrası hem istatistik güncellenir hem de Gamification servisi tetiklenerek XP ve Görev ilerlemesi hesaplanır.*
 
-## Support
+### 🎯 Günlük Görevler
+*   **GET** `/api/gamification/daily-goals`
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+---
 
-## Stay in touch
+## 👨‍💻 Geliştirici Notları
+Kod kalitesini korumak için **SOLID** prensiplerine sıkı sıkıya bağlı kalınmıştır. Özellikle `GamificationModule` genişletilebilir olması için **Strategy Design Pattern** ile kurgulanmıştır.
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+---
+*KPSS Asistanı - Başarıya giden yolda akıllı yardımcınız.*
