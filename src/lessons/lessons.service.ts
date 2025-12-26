@@ -16,66 +16,75 @@ export class LessonsService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
-    await this.seedLessons();
-    await this.seedTopics();
+    const startTime = Date.now();
+    
+    // Her ikisini de kontrol et, eğer eksik varsa tohumla
+    const lessonCount = await this.lessonRepository.count();
+    if (lessonCount === 0) {
+      await this.seedLessons();
+    }
+
+    const topicCount = await this.topicRepository.count();
+    if (topicCount === 0) {
+      await this.seedTopics();
+    }
+    
+    const duration = Date.now() - startTime;
   }
 
   async seedLessons() {
-    const count = await this.lessonRepository.count();
-    if (count > 0) return;
-
-    // First pass: Create lessons without parents
     const lessonsMap = new Map<string, Lesson>();
 
+    // 1. Adım: Tüm ders objelerini bellekte oluştur
     for (const [key, details] of Object.entries(KPSS_LESSON_DETAILS)) {
       const lesson = this.lessonRepository.create({
-        key: key,
+        key: key as KpssLesson,
         displayName: details.displayName,
         questionCount: details.questionCount,
       });
       lessonsMap.set(key, lesson);
     }
 
-    await this.lessonRepository.save(Array.from(lessonsMap.values()));
-
-    // Reload to get IDs
-    const savedLessons = await this.lessonRepository.find();
-    const savedLessonsMap = new Map<string, Lesson>();
-    savedLessons.forEach(l => savedLessonsMap.set(l.key, l));
-
-    // Second pass: Update parents
-    const updates = [];
+    // 2. Adım: Parent-child ilişkilerini bellekte bağla
     for (const [key, details] of Object.entries(KPSS_LESSON_DETAILS)) {
       if (details.partOf) {
-        const child = savedLessonsMap.get(key);
-        const parent = savedLessonsMap.get(details.partOf);
+        const child = lessonsMap.get(key);
+        const parent = lessonsMap.get(details.partOf);
         if (child && parent) {
           child.parent = parent;
-          updates.push(child);
         }
       }
     }
 
-    if (updates.length > 0) {
-      await this.lessonRepository.save(updates);
-    }
-    console.log('Lessons seeded successfully');
+    // 3. Adım: Hiyerarşik yapıyı tek seferde kaydet (TypeORM cascading sayesinde)
+    // Sadece en üst seviye (parent'ı olmayan) dersleri kaydetmek yeterli olabilir 
+    // ama güvenli tarafta kalmak için hepsini kaydediyoruz
+    await this.lessonRepository.save(Array.from(lessonsMap.values()));
   }
 
   async seedTopics() {
-    const count = await this.topicRepository.count();
-    if (count > 0) return;
+    // Tüm dersleri tek seferde getir
+    const allLessons = await this.lessonRepository.find();
+    if (allLessons.length === 0) return;
+
+    const topicEntities: Topic[] = [];
 
     for (const [lessonKey, topics] of Object.entries(KPSS_TOPICS)) {
-      const lesson = await this.lessonRepository.findOne({ where: { key: lessonKey } });
+      const lesson = allLessons.find(l => l.key === lessonKey);
       if (lesson && topics) {
-        const topicEntities = topics.map(name => this.topicRepository.create({
-          name,
-          lesson
-        }));
-        await this.topicRepository.save(topicEntities);
+        topics.forEach(name => {
+          topicEntities.push(this.topicRepository.create({
+            name,
+            lesson
+          }));
+        });
       }
     }
-    console.log('Topics seeded successfully');
+
+    // Tüm konuları tek bir toplu işlemle (bulk insert) kaydet
+    if (topicEntities.length > 0) {
+      // Chunking (parçalara bölme) büyük verilerde gerekebilir ama KPSS konuları için tek sefer yeterli
+      await this.topicRepository.save(topicEntities);
+    }
   }
 }
