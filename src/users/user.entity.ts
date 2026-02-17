@@ -18,8 +18,6 @@ export class User {
   @Column()
   password!: string;
 
-  @Column()
-  fullName!: string;
 
   @Column({ type: 'varchar', default: 'STUDENT' })
   role: UserRole = 'STUDENT';

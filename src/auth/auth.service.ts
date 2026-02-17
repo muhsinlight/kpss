@@ -16,7 +16,7 @@ export class AuthService {
   ) {}
   async register(dto: UserDto) {
     const hashed = await hashPassword(dto.password);
-    const user = this.repo.create({ ...dto, password: hashed, role: dto.role ?? 'STUDENT' });
+    const user = this.repo.create({ ...dto, password: hashed, role: 'STUDENT' });
     return this.repo.save(user);
   }
 

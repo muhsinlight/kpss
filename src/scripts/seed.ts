@@ -21,8 +21,7 @@ async function bootstrap() {
     const adminDto: UserDto = {
       username: adminEmail,
       password: adminPassword,
-      fullName: 'System Admin',
-      role: 'ADMIN',
+    
     };
     
     await authService.register(adminDto);
