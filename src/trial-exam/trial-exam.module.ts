@@ -13,5 +13,3 @@ import { Question } from './model/question.model';
   exports: [TrialExamService],
 })
 export class TrialExamModule {}
-
-

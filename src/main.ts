@@ -23,11 +23,8 @@ async function bootstrap() {
     }),
   });
 
-  // Configure CORS to allow requests from frontend(s).
-  // FRONTEND_URL or FRONTEND_URLS (comma-separated) must be provided via environment.
-  const frontendEnv = process.env.FRONTEND_URLS || process.env.FRONTEND_URL;
+  const frontendEnv = process.env.FRONTEND_URLS;
   if (!frontendEnv) {
-    // Fail fast to avoid hardcoded URLs in source code.
     console.error('Missing FRONTEND_URL or FRONTEND_URLS environment variable. Aborting startup.');
     process.exit(1);
   }
@@ -38,7 +35,6 @@ async function bootstrap() {
 
   app.enableCors({
     origin: (origin: string, callback: (arg0: Error | null, arg1: boolean) => any) => {
-      // allow non-browser requests (e.g., curl, server-to-server)
       if (!origin) return callback(null, true);
       if (allowedOrigins.includes(origin)) return callback(null, true);
       return callback(new Error('CORS policy: Origin not allowed'), false);
@@ -49,6 +45,6 @@ async function bootstrap() {
   });
   app.setGlobalPrefix('/api');
   app.useGlobalFilters(new DatabaseExceptionFilter());
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(process.env.PORT ?? 8000, '0.0.0.0');
 }
 void bootstrap();

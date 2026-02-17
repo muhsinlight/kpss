@@ -49,5 +49,3 @@ export class PomodoroService {
     return phases;
   }
 }
-
-

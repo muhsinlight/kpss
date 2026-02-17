@@ -27,7 +27,7 @@ import { GamificationModule } from './gamification/gamification.module';
             nestWinstonModuleUtilities.format.nestLike('KPSS_App', {
               prettyPrint: true,
               colors: true,
-            }),
+            })
           ),
         }),
       ],
@@ -43,7 +43,7 @@ import { GamificationModule } from './gamification/gamification.module';
     MathSolverModule,
     StatsModule,
     QuizModule,
-    GamificationModule
+    GamificationModule,
   ],
   controllers: [AppController],
   providers: [AppService],

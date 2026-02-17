@@ -10,7 +10,7 @@ export class QuestionController {
   @Post('exam/:examId')
   addToExam(
     @Param('examId', ParseIntPipe) examId: number,
-    @Body() createQuestionDto: CreateQuestionDto,
+    @Body() createQuestionDto: CreateQuestionDto
   ): Promise<Question> {
     return this.trialExamService.addQuestionToExam(examId, createQuestionDto);
   }

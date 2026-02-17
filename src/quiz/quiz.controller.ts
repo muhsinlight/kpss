@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, Res, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { GeminiService } from '../chat/gemini.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';

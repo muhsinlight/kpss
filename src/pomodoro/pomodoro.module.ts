@@ -8,5 +8,3 @@ import { PomodoroController } from './pomodoro.controller';
   exports: [PomodoroService],
 })
 export class PomodoroModule {}
-
-

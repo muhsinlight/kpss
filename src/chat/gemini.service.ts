@@ -13,7 +13,7 @@ export interface GeminiResponse {
 export class GeminiService {
   private genAI?: GoogleGenerativeAI;
   private model?: any;
-  private readonly modelName = 'gemini-1.5-flash';
+  private readonly modelName = 'gemini-2.5-flash';
 
   private readonly SYSTEM_PROMPT = `
 Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurallara göre öğrencilere yardımcı ol:

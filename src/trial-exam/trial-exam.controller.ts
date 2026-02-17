@@ -19,10 +19,7 @@ export class TrialExamController {
   }
 
   @Post(':id/evaluate')
-  evaluate(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() submitExamDto: SubmitExamDto,
-  ): Promise<ExamResult> {
+  evaluate(@Param('id', ParseIntPipe) id: number, @Body() submitExamDto: SubmitExamDto): Promise<ExamResult> {
     return this.trialExamService.evaluateExam(id, submitExamDto.answers);
   }
 }

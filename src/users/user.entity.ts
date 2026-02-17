@@ -1,10 +1,4 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
+import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 export type UserRole = 'STUDENT' | 'ADMIN';
 
 @Entity()
@@ -18,7 +12,6 @@ export class User {
   @Column()
   password!: string;
 
-
   @Column({ type: 'varchar', default: 'STUDENT' })
   role: UserRole = 'STUDENT';
 
@@ -30,7 +23,6 @@ export class User {
 
   @Column({ default: 0 })
   rewardPoints: number = 0;
-
 
   @CreateDateColumn()
   createdAt!: Date;

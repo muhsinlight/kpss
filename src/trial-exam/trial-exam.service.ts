@@ -11,7 +11,7 @@ export class TrialExamService {
     @InjectRepository(TrialExam)
     private readonly trialExamRepository: Repository<TrialExam>,
     @InjectRepository(Question)
-    private readonly questionRepository: Repository<Question>,
+    private readonly questionRepository: Repository<Question>
   ) {}
 
   async createTrialExam(name: string): Promise<TrialExam> {
@@ -33,46 +33,44 @@ export class TrialExamService {
 
   async addQuestionToExam(examId: number, questionData: Partial<Question>): Promise<Question> {
     const exam = await this.getExam(examId);
-    
+
     // Create new question instance
     const question = this.questionRepository.create({
-        ...questionData,
-        trialExam: exam
+      ...questionData,
+      trialExam: exam,
     });
 
     return this.questionRepository.save(question);
   }
 
   async evaluateExam(examId: number, userAnswers: { [questionId: string]: string }): Promise<ExamResult> {
-      const exam = await this.getExam(examId);
-      let correctCount = 0;
-      let incorrectCount = 0;
-      let emptyCount = 0;
-      const details: QuestionResult[] = [];
+    const exam = await this.getExam(examId);
+    let correctCount = 0;
+    let incorrectCount = 0;
+    let emptyCount = 0;
+    const details: QuestionResult[] = [];
 
-      exam.questions.forEach(q => {
-          const userAnswer = userAnswers[q.id];
-          if (!userAnswer) {
-              emptyCount++;
-              details.push({ questionId: q.id, status: 'EMPTY', correctAnswer: q.correctAnswer });
-          } else if (userAnswer.toUpperCase() === q.correctAnswer.toUpperCase()) {
-              correctCount++;
-              details.push({ questionId: q.id, status: 'CORRECT', userAnswer, correctAnswer: q.correctAnswer });
-          } else {
-              incorrectCount++;
-              details.push({ questionId: q.id, status: 'INCORRECT', userAnswer, correctAnswer: q.correctAnswer });
-          }
-      });
+    exam.questions.forEach(q => {
+      const userAnswer = userAnswers[q.id];
+      if (!userAnswer) {
+        emptyCount++;
+        details.push({ questionId: q.id, status: 'EMPTY', correctAnswer: q.correctAnswer });
+      } else if (userAnswer.toUpperCase() === q.correctAnswer.toUpperCase()) {
+        correctCount++;
+        details.push({ questionId: q.id, status: 'CORRECT', userAnswer, correctAnswer: q.correctAnswer });
+      } else {
+        incorrectCount++;
+        details.push({ questionId: q.id, status: 'INCORRECT', userAnswer, correctAnswer: q.correctAnswer });
+      }
+    });
 
-      return {
-          totalQuestions: exam.questions.length,
-          correctCount,
-          incorrectCount,
-          emptyCount,
-          score: correctCount - (incorrectCount / 4),
-          details
-      };
+    return {
+      totalQuestions: exam.questions.length,
+      correctCount,
+      incorrectCount,
+      emptyCount,
+      score: correctCount - incorrectCount / 4,
+      details,
+    };
   }
 }
-
-

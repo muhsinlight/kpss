@@ -6,13 +6,13 @@ export class ExamResult {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @ManyToOne(() => User, (user) => user.id)
+  @ManyToOne(() => User, user => user.id)
   user!: User;
 
   @Column()
-  lessonName!: string; 
+  lessonName!: string;
   @Column({ nullable: true })
-  topicName?: string; 
+  topicName?: string;
 
   @Column('int')
   correctCount!: number;
