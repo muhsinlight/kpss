@@ -1,16 +1,18 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { DailyGoal, GoalType } from './daily-goal.entity';
 import { User } from '../users/user.entity';
-import { XpSystem } from './xp-system';
-import { StudyGoalHandler } from './handlers/study-goal.handler';
-import { QuestionGoalHandler } from './handlers/question-goal.handler';
+import { DailyGoal, GoalType } from './daily-goal.entity';
 import { IGoalHandler } from './handlers/goal-handler.interface';
+import { QuestionGoalHandler } from './handlers/question-goal.handler';
+import { StudyGoalHandler } from './handlers/study-goal.handler';
+import { XpSystem } from './xp-system';
 
 @Injectable()
 export class GamificationService implements OnModuleInit {
   private handlers: Record<string, IGoalHandler> = {};
+  private leaderboardCache: any = null;
+  private lastCacheUpdate: number = 0;
 
   constructor(
     @InjectRepository(DailyGoal)
@@ -136,5 +138,28 @@ export class GamificationService implements OnModuleInit {
     }
 
     return results;
+  }
+
+  async getLeaderboard() {
+    const CACHE_TTL = 60 * 1000; // 1 dakika cache
+    const now = Date.now();
+
+    if (this.leaderboardCache && (now - this.lastCacheUpdate < CACHE_TTL)) {
+      return this.leaderboardCache;
+    }
+
+    const leaderboard = await this.userRepo.find({
+      select: ['id', 'username', 'level', 'xp'],
+      order: {
+        level: 'DESC',
+        xp: 'DESC'
+      },
+      take: 20
+    });
+
+    this.leaderboardCache = leaderboard;
+    this.lastCacheUpdate = now;
+    
+    return leaderboard;
   }
 }

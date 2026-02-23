@@ -9,4 +9,14 @@ export class LessonsController {
   async getTopicNote(@Param('id', ParseIntPipe) id: number) {
     return this.lessonsService.getTopicNoteWithAI(id);
   }
+
+  @Get()
+  async getLessons() {
+    return this.lessonsService.findAll();
+  }
+
+  @Get(':id/topics')
+  async getTopicsByLesson(@Param('id', ParseIntPipe) id: number) {
+    return this.lessonsService.findTopicsByLesson(id);
+  }
 }

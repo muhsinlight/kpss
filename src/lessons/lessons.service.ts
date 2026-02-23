@@ -1,12 +1,12 @@
-import { Injectable, OnModuleInit, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Like } from 'typeorm';
-import { Lesson } from './entities/lesson.entity';
-import { Topic } from './entities/topic.entity';
+import { Like, Repository } from 'typeorm';
+import { GeminiService } from '../chat/gemini.service';
 import { KPSS_LESSON_DETAILS, KpssLesson } from '../common/constants/kpss-lessons';
 import { KPSS_TOPICS } from '../common/constants/kpss-topics';
-import { GeminiService } from '../chat/gemini.service';
 import { Question } from '../trial-exam/model/question.model';
+import { Lesson } from './entities/lesson.entity';
+import { Topic } from './entities/topic.entity';
 
 @Injectable()
 export class LessonsService implements OnModuleInit {
@@ -58,6 +58,19 @@ export class LessonsService implements OnModuleInit {
     topic.lastGeneratedAt = new Date();
 
     return this.topicRepository.save(topic);
+  }
+
+  async findAll() {
+    return this.lessonRepository.find({
+      order: { displayName: 'ASC' }
+    });
+  }
+
+  async findTopicsByLesson(lessonId: number) {
+    return this.topicRepository.find({
+      where: { lesson: { id: lessonId } },
+      order: { name: 'ASC' }
+    });
   }
 
   async onModuleInit() {

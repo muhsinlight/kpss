@@ -29,4 +29,14 @@ export class GamificationController {
       return errorResponse(res, error.message || 'İlerleme güncellenirken hata oluştu');
     }
   }
+
+  @Get('leaderboard')
+  async getLeaderboard(@Res() res: Response) {
+    try {
+      const leaderboard = await this.gamificationService.getLeaderboard();
+      return successResponse(res, leaderboard, 'Liderlik tablosu getirildi');
+    } catch (error: any) {
+      return errorResponse(res, error.message || 'Liderlik tablosu alınırken hata oluştu');
+    }
+  }
 }
