@@ -142,4 +142,61 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
       throw new InternalServerErrorException('Soru üretimi başarısız oldu.');
     }
   }
+
+  async generateStudyNote(topicName: string, relatedQuestions: string[] = []): Promise<string> {
+    if (!this.genAI || !this.model) {
+      throw new InternalServerErrorException('Gemini not initialized');
+    }
+
+    const questionsContext = relatedQuestions.length > 0 
+      ? `\nBu konuyla ilgili gerçek sınav sorularından örnekler:\n${relatedQuestions.join('\n---\n')}\n`
+      : '';
+
+    const prompt = `
+      Sen profesyonel bir KPSS (Kamu Personeli Seçme Sınavı) eğitmenisin. 
+      "${topicName}" konusu hakkında, KPSS müfredatına %100 uygun, akademik ama anlaşılır bir konu özeti hazırla.
+      ${questionsContext}
+      Kurallar:
+      1. Önemli tarihleri, isimleri ve kavramları belirt.
+      2. Bilgilerin güncel ve doğru olduğundan emin ol.
+      3. Bir öğrencinin sesli dinleyebileceği kadar akıcı bir dil kullan (Text-to-Speech'e uygun).
+      4. Uzunluk yaklaşık 200-300 kelime olsun.
+      5. Eğer yukarıda örnek sorular verilmişse, o sorulardaki bilgileri mutlaka nota dahil et.
+      
+      Sorumluluk Reddi: Sadece bilgi ver, "Buraya bir not yazıyorum" gibi giriş cümleleri kurma, direkt konuya gir.
+    `;
+
+    const result = await this.model.generateContent(prompt);
+    const response = await result.response;
+    return response.text();
+  }
+
+  async verifyNote(topicName: string, noteContent: string): Promise<{ isVerified: boolean; feedback?: string }> {
+    if (!this.genAI || !this.model) {
+      throw new InternalServerErrorException('Gemini not initialized');
+    }
+
+    const prompt = `
+      Sana bir KPSS konu özeti vereceğim. Bu özeti akademik doğruluk, KPSS müfredatına uygunluk ve bilgi hataları açısından incele.
+      
+      KONU: ${topicName}
+      NOT İÇERİĞİ:
+      ${noteContent}
+      
+      Format: Sadece JSON döndür.
+      {
+        "isVerified": true/false,
+        "feedback": "Eğer hata varsa buraya yaz, yoksa boş bırak"
+      }
+    `;
+
+    try {
+      const result = await this.model.generateContent(prompt);
+      const response = await result.response;
+      const jsonString = response.text().replace(/```json/g, '').replace(/```/g, '').trim();
+      return JSON.parse(jsonString);
+    } catch (error) {
+      return { isVerified: false, feedback: 'Doğrulama sırasında teknik bir hata oluştu.' };
+    }
+  }
 }

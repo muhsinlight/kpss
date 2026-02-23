@@ -1,10 +1,12 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, Like } from 'typeorm';
 import { Lesson } from './entities/lesson.entity';
 import { Topic } from './entities/topic.entity';
 import { KPSS_LESSON_DETAILS, KpssLesson } from '../common/constants/kpss-lessons';
 import { KPSS_TOPICS } from '../common/constants/kpss-topics';
+import { GeminiService } from '../chat/gemini.service';
+import { Question } from '../trial-exam/model/question.model';
 
 @Injectable()
 export class LessonsService implements OnModuleInit {
@@ -13,7 +15,50 @@ export class LessonsService implements OnModuleInit {
     private lessonRepository: Repository<Lesson>,
     @InjectRepository(Topic)
     private topicRepository: Repository<Topic>,
+    @InjectRepository(Question)
+    private questionRepository: Repository<Question>,
+    private geminiService: GeminiService,
   ) {}
+
+  async getTopicNoteWithAI(topicId: number) {
+    const topic = await this.topicRepository.findOne({ 
+      where: { id: topicId },
+      relations: ['lesson'] 
+    });
+
+    if (!topic) {
+      throw new NotFoundException('Konu bulunamadı');
+    }
+
+    // Eğer zaten doğrulanmış bir not varsa direkt döndür
+    if (topic.note && topic.isVerified) {
+      return topic;
+    }
+
+    // 1. RAG: Konuyla ilgili örnek soruları bul (Maksimum 3 adet)
+    const relatedQuestions = await this.questionRepository.find({
+      where: [
+        { content: Like(`%${topic.name}%`) },
+        { lesson: topic.lesson.key as any } // Type casting for enum
+      ],
+      take: 3
+    });
+
+    const questionTexts = relatedQuestions.map(q => q.content);
+
+    // 2. AI Not Üretimi
+    const generatedNote = await this.geminiService.generateStudyNote(topic.name, questionTexts);
+
+    // 3. AI Doğrulama
+    const verification = await this.geminiService.verifyNote(topic.name, generatedNote);
+
+    // 4. Veritabanını Güncelle
+    topic.note = generatedNote;
+    topic.isVerified = verification.isVerified;
+    topic.lastGeneratedAt = new Date();
+
+    return this.topicRepository.save(topic);
+  }
 
   async onModuleInit() {
     const startTime = Date.now();

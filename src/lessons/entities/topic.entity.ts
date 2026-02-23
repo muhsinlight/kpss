@@ -9,6 +9,15 @@ export class Topic {
   @Column()
   name!: string;
 
+  @Column({ type: 'text', nullable: true })
+  note?: string;
+
+  @Column({ default: false })
+  isVerified: boolean = false;
+
+  @Column({ type: 'timestamp', nullable: true })
+  lastGeneratedAt?: Date;
+
   @ManyToOne(() => Lesson, (lesson) => lesson.topics)
   lesson!: Lesson;
 }
