@@ -19,6 +19,10 @@ export class TrialExamService {
     return this.trialExamRepository.save(newExam);
   }
 
+  async findByName(name: string): Promise<TrialExam | null> {
+    return this.trialExamRepository.findOne({ where: { name } });
+  }
+
   async getExam(id: number): Promise<TrialExam> {
     const exam = await this.trialExamRepository.findOne({
       where: { id },
@@ -52,15 +56,16 @@ export class TrialExamService {
 
     exam.questions.forEach(q => {
       const userAnswer = userAnswers[q.id];
+      const correctAnswer = q.correctAnswer || '';
       if (!userAnswer) {
         emptyCount++;
-        details.push({ questionId: q.id, status: 'EMPTY', correctAnswer: q.correctAnswer });
-      } else if (userAnswer.toUpperCase() === q.correctAnswer.toUpperCase()) {
+        details.push({ questionId: q.id, status: 'EMPTY', correctAnswer });
+      } else if (userAnswer.toUpperCase() === correctAnswer.toUpperCase()) {
         correctCount++;
-        details.push({ questionId: q.id, status: 'CORRECT', userAnswer, correctAnswer: q.correctAnswer });
+        details.push({ questionId: q.id, status: 'CORRECT', userAnswer, correctAnswer });
       } else {
         incorrectCount++;
-        details.push({ questionId: q.id, status: 'INCORRECT', userAnswer, correctAnswer: q.correctAnswer });
+        details.push({ questionId: q.id, status: 'INCORRECT', userAnswer, correctAnswer });
       }
     });
 

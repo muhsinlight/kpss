@@ -13,8 +13,8 @@ export class Question {
   @Column('json')
   options!: { [key: string]: string }; // e.g., { 'A': 'Option 1', 'B': 'Option 2' }
 
-  @Column()
-  correctAnswer!: string; // e.g., 'A'
+  @Column({ nullable: true })
+  correctAnswer?: string; // e.g., 'A'
 
   @Column({ type: 'enum', enum: KpssLesson })
   lesson!: KpssLesson;
