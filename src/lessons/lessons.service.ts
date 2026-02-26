@@ -30,7 +30,6 @@ export class LessonsService implements OnModuleInit {
       throw new NotFoundException('Konu bulunamadı');
     }
 
-    // Cache kontrolü: Not varsa, doğrulanmışsa ve son 30 gün içindeyse kullan
     const cacheExpiryDays = 30;
     const cacheExpiryMs = cacheExpiryDays * 24 * 60 * 60 * 1000;
     const now = new Date();

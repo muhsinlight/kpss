@@ -11,9 +11,8 @@ export class MathSolverService {
   constructor(
     @InjectRepository(MathProblem)
     private repo: Repository<MathProblem>,
-    private geminiService: GeminiService,
+    private geminiService: GeminiService
   ) {}
-
 
   async addProblemToKnowledgeBase(question: string, solution: string) {
     const analysis = await this.geminiService.analyzeQuestion(question);
@@ -30,15 +29,11 @@ export class MathSolverService {
     return this.repo.save(problem);
   }
 
-  // 2. Öğrencinin sorduğu soruyu RAG ile çözme
   async solveQuestion(userQuestion: string) {
-    // A. Soruyu analiz et ve vektörünü çıkar
     const userEmbedding = await this.geminiService.getEmbedding(userQuestion);
 
-    // B. Veritabanından en benzer soruyu bul (Basit Cosine Similarity)
-    // Not: Büyük veride pgvector kullanılmalı. Şimdilik JS ile yapıyoruz.
     const allProblems = await this.repo.find();
-    
+
     let bestMatch: MathProblem | null = null;
     let maxSimilarity = -1;
 
@@ -50,8 +45,7 @@ export class MathSolverService {
       }
     }
 
-    // C. Benzerlik eşiği (Örn: 0.7 altındaysa benzer soru yok demektir)
-    let context = "";
+    let context = '';
     if (bestMatch && maxSimilarity > 0.7) {
       context = `
       REFERANS ÇÖZÜLMÜŞ SORU (Buna bakarak çöz):
@@ -63,15 +57,14 @@ export class MathSolverService {
       this.logger.log('Yeterince benzer soru bulunamadı, genel bilgiyle çözülüyor.');
     }
 
-    // D. Gemini'ye gönder
     const prompt = `
     Aşağıdaki matematik sorusunu çöz.
-    
+
     ${context}
 
     YENİ SORU:
     ${userQuestion}
-    
+
     Lütfen adım adım ve açıklayıcı bir şekilde çöz.
     `;
 
@@ -79,7 +72,6 @@ export class MathSolverService {
     return response.text;
   }
 
-  // Vektör benzerliği hesaplama fonksiyonu
   private cosineSimilarity(vecA: number[], vecB: number[]): number {
     const dotProduct = vecA.reduce((sum, a, i) => sum + a * vecB[i], 0);
     const magnitudeA = Math.sqrt(vecA.reduce((sum, a) => sum + a * a, 0));

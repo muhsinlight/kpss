@@ -8,7 +8,7 @@ export class DatabaseResponse {
           message: 'Bu kayıt zaten mevcut (Tekrarlanan Veri).',
           status: HttpStatus.CONFLICT,
         };
-      case '23503': 
+      case '23503':
         return {
           message: 'İlişkili veri bulunamadı veya geçersiz.',
           status: HttpStatus.BAD_REQUEST,

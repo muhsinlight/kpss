@@ -16,7 +16,7 @@ export class StatsService {
     private studyRepo: Repository<StudyDuration>,
     @InjectRepository(User)
     private userRepo: Repository<User>,
-    private readonly gamificationService: GamificationService,
+    private readonly gamificationService: GamificationService
   ) {}
 
   private async checkLevelUp(user: User, earnedXp: number) {
@@ -24,15 +24,12 @@ export class StatsService {
     let leveledUp = false;
     let reward = 0;
 
-    // Her seviye için gereken XP: Level * 100
-    // Örneğin Level 1 -> 2 için 100 XP
-    // Level 2 -> 3 için 200 XP
     const requiredXp = user.level * 100;
 
     if (user.xp >= requiredXp) {
       user.level += 1;
-      user.xp -= requiredXp; // XP'yi sıfırlama veya artan kısmı devretme
-      user.rewardPoints += 50; // Her level atlamada 50 puan ödül
+      user.xp -= requiredXp;
+      user.rewardPoints += 50;
       leveledUp = true;
       reward = 50;
     }
@@ -48,22 +45,27 @@ export class StatsService {
     };
   }
 
-  async addResult(user: User, lessonName: string, correct: number, incorrect: number, empty: number, topicName?: string) {
+  async addResult(
+    user: User,
+    lessonName: string,
+    correct: number,
+    incorrect: number,
+    empty: number,
+    topicName?: string
+  ) {
     const result = this.repo.create({
       user,
       lessonName,
       correctCount: correct,
       incorrectCount: incorrect,
       emptyCount: empty,
-      topicName
+      topicName,
     });
     await this.repo.save(result);
 
-    // Gamification: Her doğru cevap 10 XP
     const earnedXp = correct * 10;
     const levelInfo = await this.gamificationService.addXp(user, earnedXp);
-    
-    // Görev İlerlemesi
+
     const questUpdates = await this.gamificationService.updateProgress(user, GoalType.SOLVE_QUESTION, correct);
 
     return {
@@ -71,8 +73,8 @@ export class StatsService {
       gamification: {
         earnedXp,
         ...levelInfo,
-        questUpdates
-      }
+        questUpdates,
+      },
     };
   }
 
@@ -88,15 +90,15 @@ export class StatsService {
       .getRawMany();
 
     const user = await this.userRepo.findOne({ where: { id: userId } });
-    
+
     return {
       stats,
       userLevel: {
         level: user?.level || 1,
         xp: user?.xp || 0,
         rewardPoints: user?.rewardPoints || 0,
-        nextLevelXp: (user?.level || 1) * 100
-      }
+        nextLevelXp: (user?.level || 1) * 100,
+      },
     };
   }
 
@@ -122,14 +124,12 @@ export class StatsService {
 
     const minutes = Math.floor(seconds / 60);
 
-    // Gamification: Her 1 dakika çalışma 1 XP
-    const earnedXp = minutes; // 1 XP per minute
+    const earnedXp = minutes;
     const levelInfo = await this.gamificationService.addXp(user, earnedXp);
 
-    // Görev İlerlemesi
     const questUpdates = await this.gamificationService.updateProgress(user, GoalType.STUDY_DURATION, minutes);
 
-    const LIMIT_SECONDS = 12 * 60 * 60; // 12 hours
+    const LIMIT_SECONDS = 12 * 60 * 60;
     const warning = entry.durationSeconds >= LIMIT_SECONDS;
 
     return {
@@ -140,8 +140,8 @@ export class StatsService {
       gamification: {
         earnedXp,
         ...levelInfo,
-        questUpdates
-      }
+        questUpdates,
+      },
     };
   }
 }

@@ -21,16 +21,14 @@ export class GamificationService implements OnModuleInit {
     private userRepo: Repository<User>,
     private xpSystem: XpSystem,
     private studyHandler: StudyGoalHandler,
-    private questionHandler: QuestionGoalHandler,
+    private questionHandler: QuestionGoalHandler
   ) {}
 
   onModuleInit() {
-    // Strategy Pattern: Register Handlers
     this.handlers[GoalType.STUDY_DURATION] = this.studyHandler;
     this.handlers[GoalType.SOLVE_QUESTION] = this.questionHandler;
   }
 
-  // 1. Level ve XP (Delegated to XpSystem)
   async addXp(user: User, earnedXp: number) {
     const result = this.xpSystem.awardXp(user, earnedXp);
     await this.userRepo.save(user);
@@ -59,14 +57,14 @@ export class GamificationService implements OnModuleInit {
       {
         type: GoalType.STUDY_DURATION,
         description: 'Bugün 30 dakika ders çalış',
-        target: 30, // dakika
+        target: 30,
         xpReward: 50,
         pointReward: 20,
       },
       {
         type: GoalType.SOLVE_QUESTION,
         description: 'Bugün 20 soru çöz',
-        target: 20, // adet
+        target: 20,
         xpReward: 40,
         pointReward: 15,
       },
@@ -80,7 +78,7 @@ export class GamificationService implements OnModuleInit {
     ];
 
     const createdGoals: DailyGoal[] = [];
-    
+
     for (const g of goalsData) {
       const goal = this.goalRepo.create({
         user,
@@ -93,7 +91,6 @@ export class GamificationService implements OnModuleInit {
     return createdGoals;
   }
 
-  // 4. İlerlemeyi Güncelle (Strategy Pattern applied)
   async updateProgress(user: User, type: GoalType, amount: number) {
     const today = new Date().toISOString().split('T')[0];
     const goals = await this.goalRepo.find({
@@ -107,18 +104,15 @@ export class GamificationService implements OnModuleInit {
 
     const handler = this.handlers[type];
     if (!handler) {
-      // Handler bulunamadıysa (SOLID: Open/Closed için güvenli) işlem yok
       return [];
     }
 
     const results = [];
 
     for (const goal of goals) {
-      // Delegate to handler
       const processResult = await handler.handleProgress(goal, user.level, amount);
-      
+
       if (processResult.isCompleted) {
-        // Görev tamamlandı, ödülleri ver
         const xpInfo = await this.addXp(user, goal.xpReward);
         user.rewardPoints += goal.pointReward;
         await this.userRepo.save(user);
@@ -129,8 +123,8 @@ export class GamificationService implements OnModuleInit {
           rewards: {
             xp: goal.xpReward,
             points: goal.pointReward,
-            levelInfo: xpInfo
-          }
+            levelInfo: xpInfo,
+          },
         });
       }
 
@@ -141,10 +135,10 @@ export class GamificationService implements OnModuleInit {
   }
 
   async getLeaderboard() {
-    const CACHE_TTL = 60 * 1000; // 1 dakika cache
+    const CACHE_TTL = 60 * 1000;
     const now = Date.now();
 
-    if (this.leaderboardCache && (now - this.lastCacheUpdate < CACHE_TTL)) {
+    if (this.leaderboardCache && now - this.lastCacheUpdate < CACHE_TTL) {
       return this.leaderboardCache;
     }
 
@@ -152,14 +146,14 @@ export class GamificationService implements OnModuleInit {
       select: ['id', 'username', 'level', 'xp'],
       order: {
         level: 'DESC',
-        xp: 'DESC'
+        xp: 'DESC',
       },
-      take: 20
+      take: 20,
     });
 
     this.leaderboardCache = leaderboard;
     this.lastCacheUpdate = now;
-    
+
     return leaderboard;
   }
 }

@@ -89,7 +89,7 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
         "tags": ["etiket1", "etiket2"],
         "difficulty": "Kolay" | "Orta" | "Zor"
       }
-      
+
       Soru Metni:
       ${questionText}
     `;
@@ -161,7 +161,7 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
         : '';
 
     const prompt = `
-      Sen profesyonel bir KPSS (Kamu Personeli Seçme Sınavı) eğitmenisin. 
+      Sen profesyonel bir KPSS (Kamu Personeli Seçme Sınavı) eğitmenisin.
       "${topicName}" konusu hakkında, KPSS müfredatına %100 uygun, akademik ama anlaşılır bir konu özeti hazırla.
       ${questionsContext}
       Kurallar:
@@ -171,7 +171,7 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
       4. Uzunluk yaklaşık 150-200 kelime olsun (kısa ve öz tut).
       5. Eğer yukarıda örnek sorular verilmişse, o sorulardaki bilgileri mutlaka nota dahil et.
       6. Önemli terimleri **kalın** yap (Markdown formatında), tırnak işareti kullanma. Hiçbir şekilde " " tırnak işaretleri kullanma, sadece düz metin ve **bold** vurgu.
-      
+
       Önemli: Direkt konuya gir, hiçbir giriş cümlesi kullanma (örneğin "Bu konuda şunlar bilinmelidir" gibi). Hemen içeriğe başla.
     `;
 
@@ -192,11 +192,11 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
 
     const prompt = `
       Sana bir KPSS konu özeti vereceğim. Bu özeti akademik doğruluk, KPSS müfredatına uygunluk ve bilgi hataları açısından incele.
-      
+
       KONU: ${topicName}
       NOT İÇERİĞİ:
       ${noteContent}
-      
+
       Format: Sadece JSON döndür.
       {
         "isVerified": true/false,
@@ -213,7 +213,6 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
         .replace(/```/g, '')
         .trim();
       return JSON.parse(jsonString);
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (error) {
       return { isVerified: false, feedback: 'Doğrulama sırasında teknik bir hata oluştu.' };
     }

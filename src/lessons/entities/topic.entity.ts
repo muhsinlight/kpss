@@ -29,6 +29,6 @@ export class Topic {
   @Column({ type: 'timestamp', nullable: true })
   lastGeneratedAt?: Date;
 
-  @ManyToOne(() => Lesson, (lesson) => lesson.topics)
+  @ManyToOne(() => Lesson, lesson => lesson.topics)
   lesson!: Lesson;
 }

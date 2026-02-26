@@ -10,9 +10,20 @@ export class StatsController {
   constructor(private readonly statsService: StatsService) {}
 
   @Post('add')
-  async addResult(@Res() res: Response, @Request() req: any, @Body() body: { lesson: string; correct: number; incorrect: number; empty: number; topic?: string }) {
+  async addResult(
+    @Res() res: Response,
+    @Request() req: any,
+    @Body() body: { lesson: string; correct: number; incorrect: number; empty: number; topic?: string }
+  ) {
     try {
-      const result = await this.statsService.addResult(req.user, body.lesson, body.correct, body.incorrect, body.empty, body.topic);
+      const result = await this.statsService.addResult(
+        req.user,
+        body.lesson,
+        body.correct,
+        body.incorrect,
+        body.empty,
+        body.topic
+      );
       return successResponse(res, result, 'İstatistik başarıyla eklendi');
     } catch (error: any) {
       return errorResponse(res, error.message || 'İstatistik eklenirken hata oluştu');

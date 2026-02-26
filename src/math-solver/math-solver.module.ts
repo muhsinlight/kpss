@@ -6,10 +6,7 @@ import { MathProblem } from './math-problem.entity';
 import { ChatModule } from '../chat/chat.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([MathProblem]),
-    ChatModule, 
-  ],
+  imports: [TypeOrmModule.forFeature([MathProblem]), ChatModule],
   controllers: [MathSolverController],
   providers: [MathSolverService],
 })

@@ -8,10 +8,7 @@ import { User } from '../users/user.entity';
 import { GamificationModule } from '../gamification/gamification.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([ExamResult, StudyDuration, User]),
-    GamificationModule
-  ],
+  imports: [TypeOrmModule.forFeature([ExamResult, StudyDuration, User]), GamificationModule],
   controllers: [StatsController],
   providers: [StatsService],
   exports: [StatsService],

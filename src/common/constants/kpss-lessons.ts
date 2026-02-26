@@ -58,4 +58,3 @@ export const KPSS_LESSON_DETAILS: Record<
     questionCount: 60,
   },
 };
-

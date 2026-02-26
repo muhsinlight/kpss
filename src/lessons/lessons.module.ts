@@ -10,10 +10,7 @@ import { Question } from '../trial-exam/model/question.model';
 import { LessonsController } from './lessons.controller';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Lesson, Topic, Question]),
-    ChatModule
-  ],
+  imports: [TypeOrmModule.forFeature([Lesson, Topic, Question]), ChatModule],
   controllers: [LessonsController],
   providers: [LessonsService],
   exports: [LessonsService],

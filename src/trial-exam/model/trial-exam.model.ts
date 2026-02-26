@@ -9,6 +9,6 @@ export class TrialExam {
   @Column()
   name!: string;
 
-  @OneToMany(() => Question, (question) => question.trialExam, { cascade: true })
+  @OneToMany(() => Question, question => question.trialExam, { cascade: true })
   questions!: Question[];
 }

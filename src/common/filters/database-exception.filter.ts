@@ -9,12 +9,10 @@ export class DatabaseExceptionFilter implements ExceptionFilter {
   catch(exception: any, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
-    
+
     const errorData = DatabaseResponse.handle(exception);
 
-    const apiResponse = new ApiResponse()
-      .error(errorData.message, errorData.status)
-      .build();
+    const apiResponse = new ApiResponse().error(errorData.message, errorData.status).build();
 
     response.status(errorData.status).json(apiResponse);
   }

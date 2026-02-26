@@ -65,18 +65,15 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     let roomId = payload?.roomId?.trim();
 
-    // simple guard: require a nonempty string
     if (!roomId) {
       client.emit('room_error', { message: 'roomId gerekli' });
       return;
     }
 
-    // allow clients to ask for an AI session; we generate a unique name for it
     if (roomId === 'ai') {
       roomId = `ai_${client.id}`;
     }
 
-    // authorize the user for this particular room (business logic in ChatService)
     if (userId && !(await this.chatService.canJoinRoom(userId, roomId))) {
       client.emit('room_error', { message: 'Odaya katılma izniniz yok' });
       return;
@@ -97,7 +94,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.userRooms.delete(client.id);
     }
 
-    // cap standard rooms to two users (AI rooms are unlimited)
     if (!roomId.startsWith('ai_') && this.getRoomSize(roomId) >= ChatGateway.MAX_ROOM_SIZE) {
       client.emit('room_full', { roomId });
       return;

@@ -8,17 +8,17 @@ export class Question {
   id!: string;
 
   @Column()
-  content!: string; // The question text or paragraph
+  content!: string;
 
   @Column('json')
-  options!: { [key: string]: string }; // e.g., { 'A': 'Option 1', 'B': 'Option 2' }
+  options!: { [key: string]: string };
 
   @Column({ nullable: true })
-  correctAnswer?: string; // e.g., 'A'
+  correctAnswer?: string;
 
   @Column({ type: 'enum', enum: KpssLesson })
   lesson!: KpssLesson;
 
-  @ManyToOne(() => TrialExam, (trialExam) => trialExam.questions, { onDelete: 'CASCADE' })
+  @ManyToOne(() => TrialExam, trialExam => trialExam.questions, { onDelete: 'CASCADE' })
   trialExam!: TrialExam;
 }

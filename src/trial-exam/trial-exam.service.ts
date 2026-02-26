@@ -38,7 +38,6 @@ export class TrialExamService {
   async addQuestionToExam(examId: number, questionData: Partial<Question>): Promise<Question> {
     const exam = await this.getExam(examId);
 
-    // Create new question instance
     const question = this.questionRepository.create({
       ...questionData,
       trialExam: exam,

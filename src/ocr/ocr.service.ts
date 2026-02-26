@@ -11,19 +11,17 @@ export class OcrService {
   async recognizeText(imagePath: string): Promise<string> {
     try {
       this.logger.log(`Starting OCR for image: ${imagePath}`);
-      
-      // Image Preprocessing
+
       const processedImagePath = await this.preprocessImage(imagePath);
 
       const result = await Tesseract.recognize(processedImagePath, 'tur+eng', {
         logger: (m: any) => this.logger.debug(m),
       });
 
-      // Cleanup processed image
       if (processedImagePath !== imagePath && fs.existsSync(processedImagePath)) {
         fs.unlinkSync(processedImagePath);
       }
-      
+
       return result.data.text;
     } catch (error) {
       this.logger.error('OCR Error:', error);
@@ -37,15 +35,9 @@ export class OcrService {
       const outputDir = path.dirname(imagePath);
       const processedPath = path.join(outputDir, `processed_${Date.now()}${ext}`);
 
-      // Sharp using default import or the one that works in commonjs/esm mix
       const sharpProcessor = (sharp.default || sharp) as any;
 
-      await sharpProcessor(imagePath)
-        .grayscale() // Gri tonlamaya çevir
-        .normalize() // Kontrastı düzelt
-        .threshold(140) // Siyah-beyaz eşiği uygula (180 çok yüksekti)
-        .sharpen() // Keskinleştir
-        .toFile(processedPath);
+      await sharpProcessor(imagePath).grayscale().normalize().threshold(140).sharpen().toFile(processedPath);
 
       this.logger.log(`Preprocessed image saved to: ${processedPath}`);
       return processedPath;

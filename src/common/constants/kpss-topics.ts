@@ -91,6 +91,3 @@ export const KPSS_TOPICS: Partial<Record<KpssLesson, string[]>> = {
     'Uluslararası Kuruluşlar',
   ],
 };
-
-
-

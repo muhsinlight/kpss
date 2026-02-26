@@ -21,9 +21,8 @@ async function bootstrap() {
     const adminDto: UserDto = {
       username: adminEmail,
       password: adminPassword,
-    
     };
-    
+
     await authService.register(adminDto);
     console.log(`Admin created: ${adminEmail}`);
   }

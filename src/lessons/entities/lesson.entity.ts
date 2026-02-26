@@ -15,12 +15,12 @@ export class Lesson {
   @Column()
   questionCount!: number;
 
-  @ManyToOne(() => Lesson, (lesson) => lesson.subLessons, { nullable: true })
+  @ManyToOne(() => Lesson, lesson => lesson.subLessons, { nullable: true })
   parent!: Lesson;
 
-  @OneToMany(() => Lesson, (lesson) => lesson.parent)
+  @OneToMany(() => Lesson, lesson => lesson.parent)
   subLessons!: Lesson[];
 
-  @OneToMany(() => Topic, (topic) => topic.lesson)
+  @OneToMany(() => Topic, topic => topic.lesson)
   topics!: Topic[];
 }

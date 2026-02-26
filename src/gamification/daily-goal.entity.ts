@@ -2,8 +2,8 @@ import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn } f
 import { User } from '../users/user.entity';
 
 export enum GoalType {
-  STUDY_DURATION = 'STUDY_DURATION', // Dakika cinsinden
-  SOLVE_QUESTION = 'SOLVE_QUESTION', // Adet cinsinden
+  STUDY_DURATION = 'STUDY_DURATION',
+  SOLVE_QUESTION = 'SOLVE_QUESTION',
 }
 
 @Entity()
@@ -11,11 +11,11 @@ export class DailyGoal {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @ManyToOne(() => User, (user) => user.id)
+  @ManyToOne(() => User, user => user.id)
   user!: User;
 
   @Column({ type: 'date' })
-  date!: string; // YYYY-MM-DD
+  date!: string;
 
   @Column({ type: 'varchar' })
   type!: GoalType;

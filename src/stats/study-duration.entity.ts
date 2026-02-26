@@ -6,11 +6,11 @@ export class StudyDuration {
   @PrimaryGeneratedColumn()
   id!: number;
 
-  @ManyToOne(() => User, (user) => user.id)
+  @ManyToOne(() => User, user => user.id)
   user!: User;
 
   @Column({ type: 'date' })
-  date!: string; // YYYY-MM-DD format
+  date!: string;
 
   @Column({ type: 'int', default: 0 })
   durationSeconds!: number;

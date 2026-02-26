@@ -13,7 +13,7 @@ export class WsJwtGuard implements CanActivate {
     try {
       const client: Socket = context.switchToWs().getClient<Socket>();
       const token = this.extractTokenFromHeader(client);
-      
+
       if (!token) {
         throw new WsException('Unauthorized');
       }
@@ -21,10 +21,9 @@ export class WsJwtGuard implements CanActivate {
       const payload = await this.jwtService.verifyAsync(token, {
         secret: process.env.JWT_SECRET || 'secret',
       });
-      
-      // Assign user to socket object so we can access it later
+
       (client as any).user = payload;
-      
+
       return true;
     } catch (err) {
       this.logger.error('Authentication error', err);

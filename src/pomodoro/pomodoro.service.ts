@@ -36,7 +36,6 @@ export class PomodoroService {
         order: phases.length + 1,
       });
 
-      // add break after every study block except the last one
       if (i !== count - 1) {
         phases.push({
           phase: 'break',

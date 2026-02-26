@@ -6,16 +6,19 @@ import { IGoalHandler } from './goal-handler.interface';
 export class StudyGoalHandler implements IGoalHandler {
   type = GoalType.STUDY_DURATION;
 
-  async handleProgress(goal: DailyGoal, startLevel: number, amount: number): Promise<{ isCompleted: boolean; reward: any }> {
-
+  async handleProgress(
+    goal: DailyGoal,
+    startLevel: number,
+    amount: number
+  ): Promise<{ isCompleted: boolean; reward: any }> {
     goal.current += amount;
-    
+
     if (goal.current >= goal.target) {
       goal.isCompleted = true;
       goal.current = goal.target;
       return {
         isCompleted: true,
-        reward: { xp: goal.xpReward, point: goal.pointReward }
+        reward: { xp: goal.xpReward, point: goal.pointReward },
       };
     }
 
