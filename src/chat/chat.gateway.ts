@@ -10,6 +10,8 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { GeminiService } from './gemini.service';
+import { UseGuards } from '@nestjs/common';
+import { WsJwtGuard } from 'src/auth/ws-jwt.guard';
 
 interface JoinRoomPayload {
   roomId: string;
@@ -19,9 +21,6 @@ interface MessagePayload {
   roomId: string;
   message: string;
 }
-
-import { UseGuards } from '@nestjs/common';
-import { WsJwtGuard } from 'src/auth/ws-jwt.guard';
 
 @WebSocketGateway({
   cors: {
@@ -65,7 +64,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return;
     }
 
-    // AI Chat Logic
     if (roomId === 'ai') {
       roomId = `ai_${client.id}`;
     }
@@ -85,7 +83,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.userRooms.delete(client.id);
     }
 
-    // Only check room size for non-AI rooms
     if (!roomId.startsWith('ai_') && this.getRoomSize(roomId) >= ChatGateway.MAX_ROOM_SIZE) {
       client.emit('room_full', { roomId });
       return;
@@ -124,14 +121,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     this.server.to(roomId).emit('newMessage', outgoingMessage);
 
-    // AI Response Logic
     if (roomId.startsWith('ai_')) {
       try {
         const aiResponseText = await this.geminiService.generateResponse(message);
         const aiMessage = {
           roomId,
           socketId: 'AI_BOT',
-          message: aiResponseText,
+          message: aiResponseText.text,
           timestamp: new Date().toISOString(),
         };
         this.server.to(roomId).emit('newMessage', aiMessage);

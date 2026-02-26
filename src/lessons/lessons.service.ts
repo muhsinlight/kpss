@@ -17,93 +17,100 @@ export class LessonsService implements OnModuleInit {
     private topicRepository: Repository<Topic>,
     @InjectRepository(Question)
     private questionRepository: Repository<Question>,
-    private geminiService: GeminiService,
+    private geminiService: GeminiService
   ) {}
 
   async getTopicNoteWithAI(topicId: number) {
-    const topic = await this.topicRepository.findOne({ 
+    const topic = await this.topicRepository.findOne({
       where: { id: topicId },
-      relations: ['lesson'] 
+      relations: ['lesson'],
     });
 
     if (!topic) {
       throw new NotFoundException('Konu bulunamadı');
     }
 
-    // Eğer zaten doğrulanmış bir not varsa direkt döndür
-    if (topic.note && topic.isVerified) {
+    // Cache kontrolü: Not varsa, doğrulanmışsa ve son 30 gün içindeyse kullan
+    const cacheExpiryDays = 30;
+    const cacheExpiryMs = cacheExpiryDays * 24 * 60 * 60 * 1000;
+    const now = new Date();
+    if (
+      topic.note &&
+      topic.isVerified &&
+      topic.lastGeneratedAt &&
+      now.getTime() - topic.lastGeneratedAt.getTime() < cacheExpiryMs
+    ) {
       return topic;
     }
 
-    // 1. RAG: Konuyla ilgili örnek soruları bul (Maksimum 3 adet)
     const relatedQuestions = await this.questionRepository.find({
-      where: [
-        { content: Like(`%${topic.name}%`) },
-        { lesson: topic.lesson.key as any } // Type casting for enum
-      ],
-      take: 3
+      where: [{ content: Like(`%${topic.name}%`) }, { lesson: topic.lesson.key as any }],
+      take: 3,
     });
 
     const questionTexts = relatedQuestions.map(q => q.content);
 
-    // 2. AI Not Üretimi
     const generatedNote = await this.geminiService.generateStudyNote(topic.name, questionTexts);
 
-    // 3. AI Doğrulama
     const verification = await this.geminiService.verifyNote(topic.name, generatedNote);
 
-    // 4. Veritabanını Güncelle
+    let practiceQuestion = null;
+    try {
+      practiceQuestion = await this.genQuestionForTopic(topic.name);
+    } catch (e) {
+      console.error('Practice question generation failed', e);
+    }
+
     topic.note = generatedNote;
     topic.isVerified = verification.isVerified;
+    topic.aiFeedback = verification.feedback;
+    topic.practiceQuestion = practiceQuestion;
     topic.lastGeneratedAt = new Date();
 
     return this.topicRepository.save(topic);
   }
 
+  private async genQuestionForTopic(topicName: string) {
+    return this.geminiService.generateQuestion(topicName);
+  }
+
   async findAll() {
     return this.lessonRepository.find({
-      order: { displayName: 'ASC' }
+      order: { displayName: 'ASC' },
     });
   }
 
   async findTopicsByLesson(lessonId: number) {
     return this.topicRepository.find({
       where: { lesson: { id: lessonId } },
-      order: { name: 'ASC' }
+      order: { name: 'ASC' },
     });
   }
 
   async onModuleInit() {
-    const startTime = Date.now();
-    
-    // Her ikisini de kontrol et, eğer eksik varsa tohumla
-    const lessonCount = await this.lessonRepository.count();
-    if (lessonCount === 0) {
-      await this.seedLessons();
-    }
-
-    const topicCount = await this.topicRepository.count();
-    if (topicCount === 0) {
-      await this.seedTopics();
-    }
-    
-    const duration = Date.now() - startTime;
+    await this.seedLessons();
+    await this.seedTopics();
   }
 
   async seedLessons() {
     const lessonsMap = new Map<string, Lesson>();
+    const existingLessons = await this.lessonRepository.find();
 
-    // 1. Adım: Tüm ders objelerini bellekte oluştur
     for (const [key, details] of Object.entries(KPSS_LESSON_DETAILS)) {
-      const lesson = this.lessonRepository.create({
-        key: key as KpssLesson,
-        displayName: details.displayName,
-        questionCount: details.questionCount,
-      });
+      let lesson = existingLessons.find(l => l.key === key);
+      if (!lesson) {
+        lesson = this.lessonRepository.create({
+          key: key as KpssLesson,
+          displayName: details.displayName,
+          questionCount: details.questionCount,
+        });
+      } else {
+        lesson.displayName = details.displayName;
+        lesson.questionCount = details.questionCount;
+      }
       lessonsMap.set(key, lesson);
     }
 
-    // 2. Adım: Parent-child ilişkilerini bellekte bağla
     for (const [key, details] of Object.entries(KPSS_LESSON_DETAILS)) {
       if (details.partOf) {
         const child = lessonsMap.get(key);
@@ -114,34 +121,34 @@ export class LessonsService implements OnModuleInit {
       }
     }
 
-    // 3. Adım: Hiyerarşik yapıyı tek seferde kaydet (TypeORM cascading sayesinde)
-    // Sadece en üst seviye (parent'ı olmayan) dersleri kaydetmek yeterli olabilir 
-    // ama güvenli tarafta kalmak için hepsini kaydediyoruz
     await this.lessonRepository.save(Array.from(lessonsMap.values()));
   }
 
   async seedTopics() {
-    // Tüm dersleri tek seferde getir
     const allLessons = await this.lessonRepository.find();
     if (allLessons.length === 0) return;
 
+    const existingTopics = await this.topicRepository.find({ relations: ['lesson'] });
     const topicEntities: Topic[] = [];
 
     for (const [lessonKey, topics] of Object.entries(KPSS_TOPICS)) {
       const lesson = allLessons.find(l => l.key === lessonKey);
       if (lesson && topics) {
-        topics.forEach(name => {
-          topicEntities.push(this.topicRepository.create({
-            name,
-            lesson
-          }));
-        });
+        for (const name of topics) {
+          const exists = existingTopics.some(t => t.name === name && t.lesson.id === lesson.id);
+          if (!exists) {
+            topicEntities.push(
+              this.topicRepository.create({
+                name,
+                lesson,
+              })
+            );
+          }
+        }
       }
     }
 
-    // Tüm konuları tek bir toplu işlemle (bulk insert) kaydet
     if (topicEntities.length > 0) {
-      // Chunking (parçalara bölme) büyük verilerde gerekebilir ama KPSS konuları için tek sefer yeterli
       await this.topicRepository.save(topicEntities);
     }
   }

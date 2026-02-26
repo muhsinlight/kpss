@@ -1,6 +1,7 @@
 export enum KpssLesson {
   Turkce = 'TURKCE',
   Matematik = 'MATEMATIK',
+  Geometri = 'GEOMETRI',
   GenelYetenek = 'GENEL_YETENEK',
   Tarih = 'TARIH',
   Cografya = 'COGRAFYA',
@@ -20,7 +21,12 @@ export const KPSS_LESSON_DETAILS: Record<
   },
   [KpssLesson.Matematik]: {
     displayName: 'Matematik',
-    questionCount: 30,
+    questionCount: 26,
+    partOf: KpssLesson.GenelYetenek,
+  },
+  [KpssLesson.Geometri]: {
+    displayName: 'Geometri',
+    questionCount: 4,
     partOf: KpssLesson.GenelYetenek,
   },
   [KpssLesson.GenelYetenek]: {
@@ -52,3 +58,4 @@ export const KPSS_LESSON_DETAILS: Record<
     questionCount: 60,
   },
 };
+

@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
+import { Column, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { Lesson } from './lesson.entity';
 
 @Entity()
@@ -14,6 +14,17 @@ export class Topic {
 
   @Column({ default: false })
   isVerified: boolean = false;
+
+  @Column({ type: 'text', nullable: true })
+  aiFeedback?: string;
+
+  @Column({ type: 'json', nullable: true })
+  practiceQuestion?: {
+    question: string;
+    options: string[];
+    answer: string;
+    explanation: string;
+  };
 
   @Column({ type: 'timestamp', nullable: true })
   lastGeneratedAt?: Date;

@@ -13,7 +13,7 @@ export interface GeminiResponse {
 export class GeminiService {
   private genAI?: GoogleGenerativeAI;
   private model?: any;
-  private readonly modelName = 'gemini-2.5-pro';
+  private readonly modelName = 'gemini-2.5-flash';
 
   private readonly SYSTEM_PROMPT = `
 Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurallara göre öğrencilere yardımcı ol:
@@ -25,6 +25,7 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
 5. Soru sorarak teşvik et: Öğrencinin daha fazla düşünmesini sağlayacak sorular sor.
 6. Öğrenciler soru sorarlarsa, sorularının anlamını çıkarmaya çalış ve anlaşılır bir şekilde cevap ver.
 7. Kritik düşünmeyi teşvik et: Hazır cevaplar vermek yerine öğrencinin kendi sonuçlarına ulaşmasına yardımcı ol.
+8. Format: Önemli terimleri **kalın** yap (Markdown), tırnak işareti (" ") kullanma.
 `;
 
   constructor(
@@ -97,14 +98,18 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
       const result = await this.model.generateContent(prompt);
       const response = result.response;
       const text = response.text();
-      
-      const jsonString = text.replace(/```json/g, '').replace(/```/g, '').trim();
+
+      const jsonString = text
+        .replace(/```json/g, '')
+        .replace(/```/g, '')
+        .trim();
       return JSON.parse(jsonString);
     } catch (e: any) {
       this.logger.error('Failed to parse question analysis JSON', e);
       return { topic: 'Unknown', tags: [], difficulty: 'Unknown' };
     }
   }
+
   async generateQuestion(topic: string): Promise<any> {
     if (!this.genAI || !this.model) {
       throw new InternalServerErrorException('Gemini not initialized');
@@ -133,9 +138,11 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
       const result = await this.model.generateContent(prompt);
       const response = await result.response;
       const text = response.text();
-      
-      
-      const jsonString = text.replace(/```json/g, '').replace(/```/g, '').trim();
+
+      const jsonString = text
+        .replace(/```json/g, '')
+        .replace(/```/g, '')
+        .trim();
       return JSON.parse(jsonString);
     } catch (error: any) {
       this.logger.error('Soru üretilemedi:', error);
@@ -148,9 +155,10 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
       throw new InternalServerErrorException('Gemini not initialized');
     }
 
-    const questionsContext = relatedQuestions.length > 0 
-      ? `\nBu konuyla ilgili gerçek sınav sorularından örnekler:\n${relatedQuestions.join('\n---\n')}\n`
-      : '';
+    const questionsContext =
+      relatedQuestions.length > 0
+        ? `\nBu konuyla ilgili gerçek sınav sorularından örnekler:\n${relatedQuestions.join('\n---\n')}\n`
+        : '';
 
     const prompt = `
       Sen profesyonel bir KPSS (Kamu Personeli Seçme Sınavı) eğitmenisin. 
@@ -160,15 +168,21 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
       1. Önemli tarihleri, isimleri ve kavramları belirt.
       2. Bilgilerin güncel ve doğru olduğundan emin ol.
       3. Bir öğrencinin sesli dinleyebileceği kadar akıcı bir dil kullan (Text-to-Speech'e uygun).
-      4. Uzunluk yaklaşık 200-300 kelime olsun.
+      4. Uzunluk yaklaşık 150-200 kelime olsun (kısa ve öz tut).
       5. Eğer yukarıda örnek sorular verilmişse, o sorulardaki bilgileri mutlaka nota dahil et.
+      6. Önemli terimleri **kalın** yap (Markdown formatında), tırnak işareti kullanma. Hiçbir şekilde " " tırnak işaretleri kullanma, sadece düz metin ve **bold** vurgu.
       
-      Sorumluluk Reddi: Sadece bilgi ver, "Buraya bir not yazıyorum" gibi giriş cümleleri kurma, direkt konuya gir.
+      Önemli: Direkt konuya gir, hiçbir giriş cümlesi kullanma (örneğin "Bu konuda şunlar bilinmelidir" gibi). Hemen içeriğe başla.
     `;
 
-    const result = await this.model.generateContent(prompt);
-    const response = await result.response;
-    return response.text();
+    try {
+      const result = await this.model.generateContent(prompt);
+      const response = await result.response;
+      return response.text();
+    } catch (error: any) {
+      this.logger.error('Konu notu üretilemedi:', error);
+      throw new InternalServerErrorException('Konu notu üretimi başarısız oldu.');
+    }
   }
 
   async verifyNote(topicName: string, noteContent: string): Promise<{ isVerified: boolean; feedback?: string }> {
@@ -193,8 +207,13 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
     try {
       const result = await this.model.generateContent(prompt);
       const response = await result.response;
-      const jsonString = response.text().replace(/```json/g, '').replace(/```/g, '').trim();
+      const jsonString = response
+        .text()
+        .replace(/```json/g, '')
+        .replace(/```/g, '')
+        .trim();
       return JSON.parse(jsonString);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (error) {
       return { isVerified: false, feedback: 'Doğrulama sırasında teknik bir hata oluştu.' };
     }
