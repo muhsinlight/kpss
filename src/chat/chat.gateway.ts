@@ -10,6 +10,7 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { GeminiService } from './gemini.service';
+import { ChatService } from './chat.service';
 import { UseGuards } from '@nestjs/common';
 import { WsJwtGuard } from 'src/auth/ws-jwt.guard';
 
@@ -33,7 +34,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Server;
 
-  constructor(private readonly geminiService: GeminiService) {}
+  constructor(
+    private readonly geminiService: GeminiService,
+    private readonly chatService: ChatService
+  ) {}
 
   private readonly logger = new Logger(ChatGateway.name);
   private readonly userRooms = new Map<string, string>();
@@ -57,15 +61,25 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   @SubscribeMessage('joinRoom')
   async handleJoinRoom(@MessageBody() payload: JoinRoomPayload, @ConnectedSocket() client: Socket) {
+    const userId = (client as any).user?.id;
+
     let roomId = payload?.roomId?.trim();
 
+    // simple guard: require a nonempty string
     if (!roomId) {
       client.emit('room_error', { message: 'roomId gerekli' });
       return;
     }
 
+    // allow clients to ask for an AI session; we generate a unique name for it
     if (roomId === 'ai') {
       roomId = `ai_${client.id}`;
+    }
+
+    // authorize the user for this particular room (business logic in ChatService)
+    if (userId && !(await this.chatService.canJoinRoom(userId, roomId))) {
+      client.emit('room_error', { message: 'Odaya katılma izniniz yok' });
+      return;
     }
 
     const currentRoom = this.userRooms.get(client.id);
@@ -83,6 +97,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.userRooms.delete(client.id);
     }
 
+    // cap standard rooms to two users (AI rooms are unlimited)
     if (!roomId.startsWith('ai_') && this.getRoomSize(roomId) >= ChatGateway.MAX_ROOM_SIZE) {
       client.emit('room_full', { roomId });
       return;
