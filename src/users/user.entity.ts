@@ -24,6 +24,9 @@ export class User {
   @Column({ default: 0 })
   rewardPoints: number = 0;
 
+  @Column({ nullable: true })
+  refreshToken?: string;
+
   @CreateDateColumn()
   createdAt!: Date;
 

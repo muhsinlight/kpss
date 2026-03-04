@@ -53,7 +53,7 @@ Sadece okunan metni döndür, başka hiçbir açıklama, yorum veya ek cümle ya
       const response = await result.response;
       let text = response.text();
 
-      // Clean up potential markdown blocks applied by Gemini
+    
       text = text.replace(/```(txt|text)?/g, '').replace(/```/g, '').trim();
 
       this.logger.log(`OCR successfully completed with Gemini Vision.`);

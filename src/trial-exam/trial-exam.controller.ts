@@ -1,12 +1,17 @@
-import { Controller, Post, Body, Get, Param, ParseIntPipe } from '@nestjs/common';
+import { Controller, Post, Body, Get, Param, ParseIntPipe, UseGuards, Req } from '@nestjs/common';
 import { TrialExamService } from './trial-exam.service';
+import { AuditService } from '../audit/audit.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CreateTrialExamDto, SubmitExamDto } from './dto/create-trial-exam.dto';
 import { TrialExam } from './model/trial-exam.model';
 import { ExamResult } from './interfaces/exam-result.interface';
 
 @Controller('trial-exams')
 export class TrialExamController {
-  constructor(private readonly trialExamService: TrialExamService) {}
+  constructor(
+    private readonly trialExamService: TrialExamService,
+    private readonly auditService: AuditService,
+  ) {}
 
   @Post()
   create(@Body() createTrialExamDto: CreateTrialExamDto): Promise<TrialExam> {
@@ -18,8 +23,23 @@ export class TrialExamController {
     return this.trialExamService.getExam(id);
   }
 
+  @UseGuards(JwtAuthGuard)
   @Post(':id/evaluate')
-  evaluate(@Param('id', ParseIntPipe) id: number, @Body() submitExamDto: SubmitExamDto): Promise<ExamResult> {
-    return this.trialExamService.evaluateExam(id, submitExamDto.answers);
+  async evaluate(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() submitExamDto: SubmitExamDto,
+    @Req() req: any,
+  ): Promise<ExamResult> {
+    const result = await this.trialExamService.evaluateExam(id, submitExamDto.answers);
+    
+    // Audit log
+    await this.auditService.logAction('EXAM_SUBMISSION', req.user?.sub?.toString(), {
+      examId: id,
+      score: result.score,
+      correctCount: result.correctCount,
+      incorrectCount: result.incorrectCount,
+    });
+    
+    return result;
   }
 }

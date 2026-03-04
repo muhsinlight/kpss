@@ -1,5 +1,6 @@
-import { Body, Controller, Post, Res, HttpStatus } from '@nestjs/common';
+import { Body, Controller, Post, Res, HttpStatus, UseGuards } from '@nestjs/common';
 import { Response } from 'express';
+import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { UserDto } from 'src/users/dto/user.dto';
 import { successResponse, errorResponse } from 'src/common/utils/response';
@@ -19,6 +20,8 @@ export class AuthController {
     }
   }
 
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('login')
   async login(@Res() res: Response, @Body() body: { username: string; password: string }) {
     try {
@@ -30,6 +33,20 @@ export class AuthController {
       return successResponse(res, token, 'Giriş başarılı');
     } catch (error: any) {
       return errorResponse(res, error.message || 'Giriş başarısız', HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Post('refresh')
+  async refresh(@Res() res: Response, @Body('refresh_token') refreshToken: string) {
+    if (!refreshToken) {
+      return errorResponse(res, 'Refresh token gerekli', HttpStatus.BAD_REQUEST);
+    }
+
+    try {
+      const tokens = await this.authService.refreshToken(refreshToken);
+      return successResponse(res, tokens, 'Token yenilendi');
+    } catch (error: any) {
+      return errorResponse(res, error.message || 'Token yenilenemedi', HttpStatus.UNAUTHORIZED);
     }
   }
 }

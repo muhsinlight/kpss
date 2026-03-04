@@ -16,6 +16,8 @@ import { WinstonModule, utilities as nestWinstonModuleUtilities } from 'nest-win
 import * as winston from 'winston';
 import { GamificationModule } from './gamification/gamification.module';
 import { TrialExamModule } from './trial-exam/trial-exam.module';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { AuditModule } from './audit/audit.module';
 
 @Module({
   imports: [
@@ -46,6 +48,13 @@ import { TrialExamModule } from './trial-exam/trial-exam.module';
     QuizModule,
     GamificationModule,
     TrialExamModule,
+    AuditModule,
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 100,
+      },
+    ]),
   ],
   controllers: [AppController],
   providers: [AppService],
