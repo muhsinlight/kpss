@@ -12,7 +12,7 @@ import { Server, Socket } from 'socket.io';
 import { GeminiService } from './gemini.service';
 import { ChatService } from './chat.service';
 import { UseGuards } from '@nestjs/common';
-import { WsJwtGuard } from 'src/auth/ws-jwt.guard';
+import { WsJwtGuard } from '../auth/ws-jwt.guard';
 
 interface JoinRoomPayload {
   roomId: string;

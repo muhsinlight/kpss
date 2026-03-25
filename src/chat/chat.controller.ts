@@ -1,8 +1,8 @@
 import { Controller, Post, Body, UseGuards, Res, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
 import { ChatService } from './chat.service';
-import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
-import { successResponse, errorResponse } from 'src/common/utils/response';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { successResponse, errorResponse } from '../common/utils/response';
 
 @Controller('chat')
 @UseGuards(JwtAuthGuard)

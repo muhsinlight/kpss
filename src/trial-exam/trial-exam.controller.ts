@@ -2,7 +2,7 @@ import { Controller, Post, Body, Get, Param, ParseIntPipe, UseGuards, Req } from
 import { TrialExamService } from './trial-exam.service';
 import { AuditService } from '../audit/audit.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { CreateTrialExamDto, SubmitExamDto } from './dto/create-trial-exam.dto';
+import { CreateTrialExamDto, SubmitExamDto, ImportJsonExamDto } from './dto/create-trial-exam.dto';
 import { TrialExam } from './model/trial-exam.model';
 import { ExamResult } from './interfaces/exam-result.interface';
 
@@ -41,5 +41,28 @@ export class TrialExamController {
     });
     
     return result;
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('import-from-json')
+  async importFromJson(
+    @Body() importDto: ImportJsonExamDto,
+    @Req() req: any,
+  ): Promise<TrialExam> {
+    const exam = await this.trialExamService.importExamFromJson(
+      importDto.name,
+      importDto.lesson,
+      importDto.year || '',
+      importDto.questions
+    );
+
+    await this.auditService.logAction('EXAM_IMPORT', req.user?.sub?.toString(), {
+      examId: exam.id,
+      name: exam.name,
+      lesson: importDto.lesson,
+      questionCount: exam.questions.length,
+    });
+
+    return exam;
   }
 }

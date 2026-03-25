@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { TrialExam } from './model/trial-exam.model';
 import { Question } from './model/question.model';
 import { ExamResult, QuestionResult } from './interfaces/exam-result.interface';
+import { KpssLesson } from '../common/constants/kpss-lessons';
 
 @Injectable()
 export class TrialExamService {
@@ -76,5 +77,48 @@ export class TrialExamService {
       score: correctCount - incorrectCount / 4,
       details,
     };
+  }
+
+  async importExamFromJson(name: string, lesson: KpssLesson, year: string, questionsData: any[]): Promise<TrialExam> {
+    const exam = await this.createTrialExam(name);
+    
+    const questionsToCreate: Question[] = [];
+
+    for (const q of questionsData) {
+      const questionNumber = parseInt(q.number);
+      
+      // Matematik ve Geometri kısımlarını atla (Genel Yetenek için 31-60 arası)
+      if (lesson === KpssLesson.GenelYetenek && questionNumber > 30) {
+        continue;
+      }
+
+      // Soru dersini otomatik belirle (Basit bir mantıkla)
+      let questionLesson = lesson;
+      if (lesson === KpssLesson.GenelYetenek) {
+        if (questionNumber <= 30) questionLesson = KpssLesson.Turkce;
+      } else if (lesson === KpssLesson.GenelKultur) {
+        if (questionNumber <= 27) questionLesson = KpssLesson.Tarih;
+        else if (questionNumber <= 45) questionLesson = KpssLesson.Cografya;
+        else if (questionNumber <= 54) questionLesson = KpssLesson.Vatandaslik;
+        else questionLesson = KpssLesson.GuncelBilgiler;
+      }
+
+      const newQuestion = this.questionRepository.create({
+        content: q.text,
+        options: q.options,
+        correctAnswer: q.correctAnswer,
+        lesson: questionLesson,
+        isOriginal: true,
+        year: year,
+        trialExam: exam,
+      });
+
+      questionsToCreate.push(newQuestion);
+    }
+
+    await this.questionRepository.save(questionsToCreate);
+    
+    // Güncellenmiş exam objesini dön (sorularla birlikte)
+    return this.getExam(exam.id);
   }
 }

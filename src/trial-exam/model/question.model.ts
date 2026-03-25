@@ -19,6 +19,12 @@ export class Question {
   @Column({ type: 'enum', enum: KpssLesson })
   lesson!: KpssLesson;
 
-  @ManyToOne(() => TrialExam, trialExam => trialExam.questions, { onDelete: 'CASCADE' })
-  trialExam!: TrialExam;
+  @Column({ default: false })
+  isOriginal!: boolean;
+
+  @Column({ nullable: true })
+  year?: string;
+
+  @ManyToOne(() => TrialExam, trialExam => trialExam.questions, { onDelete: 'CASCADE', nullable: true })
+  trialExam?: TrialExam;
 }

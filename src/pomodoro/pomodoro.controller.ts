@@ -1,7 +1,7 @@
 import { Controller, Get, Query, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { PomodoroService } from './pomodoro.service';
-import { successResponse, errorResponse } from 'src/common/utils/response';
+import { successResponse, errorResponse } from '../common/utils/response';
 
 @Controller('pomodoro')
 export class PomodoroController {

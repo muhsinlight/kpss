@@ -2,8 +2,8 @@ import { Body, Controller, Post, Res, HttpStatus, UseGuards } from '@nestjs/comm
 import { Response } from 'express';
 import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
-import { UserDto } from 'src/users/dto/user.dto';
-import { successResponse, errorResponse } from 'src/common/utils/response';
+import { UserDto } from '../users/dto/user.dto';
+import { successResponse, errorResponse } from '../common/utils/response';
 
 @Controller('auth')
 export class AuthController {

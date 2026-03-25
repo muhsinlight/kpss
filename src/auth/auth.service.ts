@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { generateToken } from 'src/common/utils/jwt';
+import { generateToken } from '../common/utils/jwt';
 import * as jwt from 'jsonwebtoken';
-import { UsersService } from 'src/users/user.service';
+import { UsersService } from '../users/user.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { User } from 'src/users/user.entity';
-import { UserDto } from 'src/users/dto/user.dto';
-import { hashPassword, comparePassword } from 'src/common/utils/hash';
+import { User } from '../users/user.entity';
+import { UserDto } from '../users/dto/user.dto';
+import { hashPassword, comparePassword } from '../common/utils/hash';
 
 @Injectable()
 export class AuthService {

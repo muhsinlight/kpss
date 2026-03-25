@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { ExamResult } from './exam-result.entity';
 import { User } from '../users/user.entity';
 import { StudyDuration } from './study-duration.entity';
-import { GamificationService } from 'src/gamification/gamification.service';
+import { GamificationService } from '../gamification/gamification.service';
 import { GoalType } from '../gamification/daily-goal.entity';
 
 @Injectable()

@@ -27,3 +27,20 @@ export class SubmitExamDto {
   @IsNotEmpty()
   answers!: { [key: string]: string };
 }
+
+export class ImportJsonExamDto {
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
+
+  @IsEnum(KpssLesson)
+  @IsNotEmpty()
+  lesson!: KpssLesson;
+
+  @IsString()
+  @IsOptional()
+  year?: string;
+
+  @IsNotEmpty()
+  questions!: any[];
+}
