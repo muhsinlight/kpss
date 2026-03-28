@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TrialExam } from './model/trial-exam.model';
 import { Question } from './model/question.model';
+import { Option } from './model/option.model';
 import { ExamResult, QuestionResult } from './interfaces/exam-result.interface';
 import { KpssLesson } from '../common/constants/kpss-lessons';
 
@@ -27,7 +28,7 @@ export class TrialExamService {
   async getExam(id: number): Promise<TrialExam> {
     const exam = await this.trialExamRepository.findOne({
       where: { id },
-      relations: ['questions'],
+      relations: ['questions', 'questions.options'],
     });
 
     if (!exam) {
@@ -36,19 +37,82 @@ export class TrialExamService {
     return exam;
   }
 
-  async addQuestionToExam(examId: number, questionData: Partial<Question>): Promise<Question> {
+  async addQuestionToExam(examId: number, questionData: any): Promise<Question> {
     const exam = await this.getExam(examId);
 
+    const { options, ...rest } = questionData;
+
     const question = this.questionRepository.create({
-      ...questionData,
+      content: rest.content,
+      correctAnswer: rest.correctAnswer,
+      lesson: rest.lesson,
+      isOriginal: rest.isOriginal,
+      year: rest.year,
       trialExam: exam,
     });
+
+    if (options && typeof options === 'object') {
+      question.options = Object.entries(options).map(([key, value]) => {
+        const option = new Option();
+        option.key = key;
+        option.value = value as string;
+        option.question = question;
+        return option;
+      });
+    }
 
     return this.questionRepository.save(question);
   }
 
+  async getQuickExam(limit: number = 20): Promise<any> {
+    // First, check if there's an existing exam named "Hızlandırılmış Deneme"
+    const existingExam = await this.trialExamRepository.findOne({
+      where: { name: 'Hızlandırılmış Deneme' },
+      relations: ['questions', 'questions.options'],
+    });
+
+    if (existingExam && existingExam.questions.length > 0) {
+      return existingExam;
+    }
+
+    // Fallback: pick random questions from the pool
+    const questions = await this.questionRepository
+      .createQueryBuilder('question')
+      .leftJoinAndSelect('question.options', 'options')
+      .orderBy('RANDOM()')
+      .limit(limit)
+      .getMany();
+
+    return {
+      id: 0,
+      name: 'Hızlandırılmış Deneme',
+      questions,
+    };
+  }
+
   async evaluateExam(examId: number, userAnswers: { [questionId: string]: string }): Promise<ExamResult> {
-    const exam = await this.getExam(examId);
+    // If examId is 0, it's a virtual exam; we might need a different evaluation logic or just pass questions in
+    // For now, let's keep it simple as the frontend handles most of the scoring anyway
+    // But if we need backend evaluation:
+    const exam = examId === 0 ? null : await this.getExam(examId);
+    
+    // Fallback: if it's a quick exam (id 0), we can't easily fetch questions from DB again without the IDs
+    // The current evaluateExam expects to fetch from DB. 
+    // We might need to change the frontend to send the question IDs together with answers or just handle scoring on frontend.
+    // The frontend already handles scoring in calculateScore().
+
+    if (!exam) {
+        // Simple return for virtual exams
+        return {
+            totalQuestions: Object.keys(userAnswers).length,
+            correctCount: 0, // Frontend will calculate this
+            incorrectCount: 0,
+            emptyCount: 0,
+            score: 0,
+            details: [],
+        };
+    }
+
     let correctCount = 0;
     let incorrectCount = 0;
     let emptyCount = 0;
@@ -103,15 +167,24 @@ export class TrialExamService {
         else questionLesson = KpssLesson.GuncelBilgiler;
       }
 
-      const newQuestion = this.questionRepository.create({
+       const newQuestion = this.questionRepository.create({
         content: q.text,
-        options: q.options,
         correctAnswer: q.correctAnswer,
         lesson: questionLesson,
         isOriginal: true,
         year: year,
         trialExam: exam,
       });
+
+      if (q.options && typeof q.options === 'object') {
+        newQuestion.options = Object.entries(q.options).map(([key, value]) => {
+          const option = new Option();
+          option.key = key;
+          option.value = value as string;
+          option.question = newQuestion;
+          return option;
+        });
+      }
 
       questionsToCreate.push(newQuestion);
     }
@@ -122,3 +195,4 @@ export class TrialExamService {
     return this.getExam(exam.id);
   }
 }
+

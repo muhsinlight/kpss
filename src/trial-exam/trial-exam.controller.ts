@@ -18,6 +18,11 @@ export class TrialExamController {
     return this.trialExamService.createTrialExam(createTrialExamDto.name);
   }
 
+  @Get('quick')
+  getQuick(): Promise<any> {
+    return this.trialExamService.getQuickExam();
+  }
+
   @Get(':id')
   get(@Param('id', ParseIntPipe) id: number): Promise<TrialExam> {
     return this.trialExamService.getExam(id);
