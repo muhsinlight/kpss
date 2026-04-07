@@ -5,10 +5,9 @@ import { TrialExamController } from './trial-exam.controller';
 import { QuestionController } from './question.controller';
 import { TrialExam } from './model/trial-exam.model';
 import { Question } from './model/question.model';
-import { Option } from './model/option.model';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([TrialExam, Question, Option])],
+  imports: [TypeOrmModule.forFeature([TrialExam, Question])],
   controllers: [TrialExamController, QuestionController],
   providers: [TrialExamService],
   exports: [TrialExamService],

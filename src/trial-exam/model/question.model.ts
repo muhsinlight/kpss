@@ -1,7 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
 import { KpssLesson } from '../../common/constants/kpss-lessons';
 import { TrialExam } from './trial-exam.model';
-import { Option } from './option.model';
 
 @Entity()
 export class Question {
@@ -11,8 +10,20 @@ export class Question {
   @Column()
   content!: string;
 
-  @OneToMany(() => Option, (option) => option.question, { cascade: true, eager: true })
-  options!: Option[];
+  @Column({ nullable: true })
+  optionA?: string;
+
+  @Column({ nullable: true })
+  optionB?: string;
+
+  @Column({ nullable: true })
+  optionC?: string;
+
+  @Column({ nullable: true })
+  optionD?: string;
+
+  @Column({ nullable: true })
+  optionE?: string;
 
   @Column({ nullable: true })
   correctAnswer?: string;

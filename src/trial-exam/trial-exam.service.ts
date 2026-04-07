@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TrialExam } from './model/trial-exam.model';
 import { Question } from './model/question.model';
-import { Option } from './model/option.model';
 import { ExamResult, QuestionResult } from './interfaces/exam-result.interface';
 import { KpssLesson } from '../common/constants/kpss-lessons';
 
@@ -28,7 +27,7 @@ export class TrialExamService {
   async getExam(id: number): Promise<TrialExam> {
     const exam = await this.trialExamRepository.findOne({
       where: { id },
-      relations: ['questions', 'questions.options'],
+      relations: ['questions'],
     });
 
     if (!exam) {
@@ -52,13 +51,11 @@ export class TrialExamService {
     });
 
     if (options && typeof options === 'object') {
-      question.options = Object.entries(options).map(([key, value]) => {
-        const option = new Option();
-        option.key = key;
-        option.value = value as string;
-        option.question = question;
-        return option;
-      });
+      question.optionA = options.A || options.a;
+      question.optionB = options.B || options.b;
+      question.optionC = options.C || options.c;
+      question.optionD = options.D || options.d;
+      question.optionE = options.E || options.e;
     }
 
     return this.questionRepository.save(question);
@@ -78,7 +75,6 @@ export class TrialExamService {
     // Fallback: pick random questions from the pool
     const questions = await this.questionRepository
       .createQueryBuilder('question')
-      .leftJoinAndSelect('question.options', 'options')
       .orderBy('RANDOM()')
       .limit(limit)
       .getMany();
@@ -177,13 +173,11 @@ export class TrialExamService {
       });
 
       if (q.options && typeof q.options === 'object') {
-        newQuestion.options = Object.entries(q.options).map(([key, value]) => {
-          const option = new Option();
-          option.key = key;
-          option.value = value as string;
-          option.question = newQuestion;
-          return option;
-        });
+        newQuestion.optionA = q.options.A || q.options.a;
+        newQuestion.optionB = q.options.B || q.options.b;
+        newQuestion.optionC = q.options.C || q.options.c;
+        newQuestion.optionD = q.options.D || q.options.d;
+        newQuestion.optionE = q.options.E || q.options.e;
       }
 
       questionsToCreate.push(newQuestion);
