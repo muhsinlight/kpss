@@ -17,6 +17,7 @@ import { GamificationModule } from './gamification/gamification.module';
 import { TrialExamModule } from './trial-exam/trial-exam.module';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuditModule } from './audit/audit.module';
+import { ProfileModule } from './profile/profile.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { AuditModule } from './audit/audit.module';
     GamificationModule,
     TrialExamModule,
     AuditModule,
+    ProfileModule,
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
