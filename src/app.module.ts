@@ -9,7 +9,6 @@ import { ChatModule } from './chat/chat.module';
 import { PomodoroModule } from './pomodoro/pomodoro.module';
 import { LessonsModule } from './lessons/lessons.module';
 import { OcrModule } from './ocr/ocr.module';
-import { MathSolverModule } from './math-solver/math-solver.module';
 import { StatsModule } from './stats/stats.module';
 import { QuizModule } from './quiz/quiz.module';
 import { WinstonModule, utilities as nestWinstonModuleUtilities } from 'nest-winston';
@@ -43,7 +42,6 @@ import { AuditModule } from './audit/audit.module';
     PomodoroModule,
     LessonsModule,
     OcrModule,
-    MathSolverModule,
     StatsModule,
     QuizModule,
     GamificationModule,

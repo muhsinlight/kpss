@@ -3,7 +3,7 @@ export type UserRole = 'STUDENT' | 'ADMIN';
 
 @Entity()
 export class User {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn('uuid')
   id!: string;
 
   @Column({ unique: true })

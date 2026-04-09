@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { generateToken } from '../common/utils/jwt';
 import * as jwt from 'jsonwebtoken';
 import { UsersService } from '../users/user.service';
@@ -12,6 +13,7 @@ import { hashPassword, comparePassword } from '../common/utils/hash';
 export class AuthService {
   constructor(
     private userService: UsersService,
+    private configService: ConfigService,
     @InjectRepository(User)
     private repo: Repository<User>
   ) {}
@@ -22,9 +24,11 @@ export class AuthService {
   }
 
   async login(user: any) {
+    const jwtSecret = this.configService.getOrThrow<string>('JWT_SECRET');
+    const jwtRefreshSecret = this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
     const payload = { username: user.username, sub: user.id, role: user.role };
-    const access_token = generateToken(payload, process.env.JWT_SECRET || 'secret', 3600); // 1 hour
-    const refresh_token = generateToken(payload, process.env.JWT_REFRESH_SECRET || 'refresh_secret', 604800); // 7 days
+    const access_token = generateToken(payload, jwtSecret, 3600);
+    const refresh_token = generateToken(payload, jwtRefreshSecret, 604800);
 
     await this.repo.update(user.id, { refreshToken: refresh_token });
 
@@ -35,23 +39,25 @@ export class AuthService {
   }
 
   async refreshToken(oldRefreshToken: string) {
+    const jwtSecret = this.configService.getOrThrow<string>('JWT_SECRET');
+    const jwtRefreshSecret = this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
     let payload: any;
     try {
-      payload = jwt.verify(oldRefreshToken, process.env.JWT_REFRESH_SECRET || 'refresh_secret');
+      payload = jwt.verify(oldRefreshToken, jwtRefreshSecret);
     } catch (e) {
-      throw new Error('Süresi dolmuş veya geçersiz refresh token');
+      throw new InternalServerErrorException('Süresi dolmuş veya geçersiz refresh token');
     }
 
     const userId = payload.sub;
     const user = await this.repo.findOne({ where: { id: userId } });
 
     if (!user || user.refreshToken !== oldRefreshToken) {
-      throw new Error('Geçersiz refresh token');
+      throw new InternalServerErrorException('Geçersiz refresh token');
     }
 
     const newPayload = { username: user.username, sub: user.id, role: user.role };
-    const new_access_token = generateToken(newPayload, process.env.JWT_SECRET || 'secret', 3600);
-    const new_refresh_token = generateToken(newPayload, process.env.JWT_REFRESH_SECRET || 'refresh_secret', 604800);
+    const new_access_token = generateToken(newPayload, jwtSecret, 3600);
+    const new_refresh_token = generateToken(newPayload, jwtRefreshSecret, 604800);
 
     await this.repo.update(user.id, { refreshToken: new_refresh_token });
 

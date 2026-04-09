@@ -19,31 +19,6 @@ export class StatsService {
     private readonly gamificationService: GamificationService
   ) {}
 
-  private async checkLevelUp(user: User, earnedXp: number) {
-    user.xp += earnedXp;
-    let leveledUp = false;
-    let reward = 0;
-
-    const requiredXp = user.level * 100;
-
-    if (user.xp >= requiredXp) {
-      user.level += 1;
-      user.xp -= requiredXp;
-      user.rewardPoints += 50;
-      leveledUp = true;
-      reward = 50;
-    }
-
-    await this.userRepo.save(user);
-
-    return {
-      leveledUp,
-      newLevel: user.level,
-      currentXp: user.xp,
-      requiredXp: user.level * 100,
-      reward,
-    };
-  }
 
   async addResult(
     user: User,

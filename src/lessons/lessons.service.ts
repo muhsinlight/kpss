@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Like, Repository } from 'typeorm';
 import { GeminiService } from '../chat/gemini.service';
@@ -10,6 +10,8 @@ import { Topic } from './entities/topic.entity';
 
 @Injectable()
 export class LessonsService implements OnModuleInit {
+  private readonly logger = new Logger(LessonsService.name);
+
   constructor(
     @InjectRepository(Lesson)
     private lessonRepository: Repository<Lesson>,
@@ -57,8 +59,8 @@ export class LessonsService implements OnModuleInit {
     try {
       practiceQuestion = await this.genQuestionForTopic(topic.name);
     } catch (e) {
-      console.error('Practice question generation failed', e);
-    }
+        this.logger.error('Practice question generation failed', e);
+      }
 
     topic.note = generatedNote;
     topic.isVerified = verification.isVerified;

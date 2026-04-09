@@ -77,38 +77,6 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
     return result.embedding.values;
   }
 
-  async analyzeQuestion(questionText: string): Promise<{ topic: string; tags: string[]; difficulty: string }> {
-    if (!this.genAI || !this.model) {
-      throw new InternalServerErrorException('Gemini not initialized');
-    }
-
-    const prompt = `
-      Aşağıdaki matematik sorusunu analiz et ve şu formatta JSON döndür:
-      {
-        "topic": "Ana Konu (Örn: Türev, Üslü Sayılar)",
-        "tags": ["etiket1", "etiket2"],
-        "difficulty": "Kolay" | "Orta" | "Zor"
-      }
-
-      Soru Metni:
-      ${questionText}
-    `;
-
-    try {
-      const result = await this.model.generateContent(prompt);
-      const response = result.response;
-      const text = response.text();
-
-      const jsonString = text
-        .replace(/```json/g, '')
-        .replace(/```/g, '')
-        .trim();
-      return JSON.parse(jsonString);
-    } catch (e: any) {
-      this.logger.error('Failed to parse question analysis JSON', e);
-      return { topic: 'Unknown', tags: [], difficulty: 'Unknown' };
-    }
-  }
 
   async generateQuestion(topic: string): Promise<any> {
     if (!this.genAI || !this.model) {
@@ -216,5 +184,29 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
     } catch (error) {
       return { isVerified: false, feedback: 'Doğrulama sırasında teknik bir hata oluştu.' };
     }
+  }
+
+  async recognizeImage(imageData: Buffer, mimeType: string): Promise<string> {
+    if (!this.genAI) {
+      throw new Error('Gemini API is not configured.');
+    }
+
+    const ocrModel = this.genAI.getGenerativeModel({
+      model: this.modelName,
+      systemInstruction:
+        'Sen bir OCR asistanısın. Görevin, verilen görseldeki tüm metni en doğru şekilde dijital metne çevirmektir. Sadece okunan metni döndür, başka açıklama yazma.',
+    });
+
+    const prompt = 'Lütfen bu görseldeki tüm metni en hassas şekilde çıkar ve sadece çıkarılan metni ver.';
+    const imagePart = {
+      inlineData: {
+        data: imageData.toString('base64'),
+        mimeType,
+      },
+    };
+
+    const result = await ocrModel.generateContent([prompt, imagePart]);
+    const response = await result.response;
+    return response.text().replace(/```(txt|text)?/g, '').replace(/```/g, '').trim();
   }
 }

@@ -91,22 +91,18 @@ export class TrialExamService {
     // For now, let's keep it simple as the frontend handles most of the scoring anyway
     // But if we need backend evaluation:
     const exam = examId === 0 ? null : await this.getExam(examId);
-    
-    // Fallback: if it's a quick exam (id 0), we can't easily fetch questions from DB again without the IDs
-    // The current evaluateExam expects to fetch from DB. 
-    // We might need to change the frontend to send the question IDs together with answers or just handle scoring on frontend.
-    // The frontend already handles scoring in calculateScore().
 
+    // Virtual exam (examId=0): Puanlama frontend tarafında yapılır.
+    // Bu endpoint yalnızca gerçek sınavlar için backend değerlendirmesi sağlar.
     if (!exam) {
-        // Simple return for virtual exams
-        return {
-            totalQuestions: Object.keys(userAnswers).length,
-            correctCount: 0, // Frontend will calculate this
-            incorrectCount: 0,
-            emptyCount: 0,
-            score: 0,
-            details: [],
-        };
+      return {
+        totalQuestions: Object.keys(userAnswers).length,
+        correctCount: 0,
+        incorrectCount: 0,
+        emptyCount: 0,
+        score: 0,
+        details: [],
+      };
     }
 
     let correctCount = 0;

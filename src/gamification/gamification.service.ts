@@ -11,6 +11,8 @@ import { XpSystem } from './xp-system';
 @Injectable()
 export class GamificationService implements OnModuleInit {
   private handlers: Record<string, IGoalHandler> = {};
+  // NOT: Leaderboard cache yalnızca tek instance'da tutarlıdır.
+  // Çoklu instance (scale-out) gerekirse Redis cache'e geçilmeli.
   private leaderboardCache: any = null;
   private lastCacheUpdate: number = 0;
 
