@@ -22,13 +22,9 @@ export class ChatService {
       profileContext = await this.profileService.getChatContext(userId);
     }
 
-    const enrichedPrompt = `
-      Sen bir KPSS akıllı çalışma asistanısın.
-      ${profileContext ? profileContext + '\n' : ''}Kullanıcıdan gelen mesaj:
-      "${prompt}"
-
-      Cevabını sade, açıklayıcı ve motive edici şekilde ver.
-    `;
+    const enrichedPrompt = profileContext
+      ? `${profileContext}\n\nKullanıcı mesajı: ${prompt}`
+      : prompt;
     const response = await this.geminiService.generateResponse(enrichedPrompt);
     return {
       reply: response.text,

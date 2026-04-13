@@ -65,7 +65,7 @@ export class TrialExamService {
     // First, check if there's an existing exam named "Hızlandırılmış Deneme"
     const existingExam = await this.trialExamRepository.findOne({
       where: { name: 'Hızlandırılmış Deneme' },
-      relations: ['questions', 'questions.options'],
+      relations: ['questions'],
     });
 
     if (existingExam && existingExam.questions.length > 0) {

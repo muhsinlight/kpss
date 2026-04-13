@@ -1,6 +1,6 @@
-import { Injectable, Inject, InternalServerErrorException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { Inject, Injectable, InternalServerErrorException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { WINSTON_MODULE_PROVIDER } from 'nest-winston';
 import { Logger } from 'winston';
 
@@ -13,7 +13,7 @@ export interface GeminiResponse {
 export class GeminiService {
   private genAI?: GoogleGenerativeAI;
   private model?: any;
-  private readonly modelName = 'gemini-2.5-flash';
+  private readonly modelName = 'gemini-3.1-flash-lite-preview';
 
   private readonly SYSTEM_PROMPT = `
 Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurallara göre öğrencilere yardımcı ol:
@@ -27,7 +27,6 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
 7. Kritik düşünmeyi teşvik et: Hazır cevaplar vermek yerine öğrencinin kendi sonuçlarına ulaşmasına yardımcı ol.
 8. Format: Önemli terimleri **kalın** yap (Markdown), tırnak işareti (" ") kullanma.
 `;
-
   constructor(
     private configService: ConfigService,
     @Inject(WINSTON_MODULE_PROVIDER) private readonly logger: Logger
@@ -68,13 +67,6 @@ Sen bir KPSS (Kamu Personeli Seçme Sınavı) asistanısın. Aşağıdaki kurall
         model: this.modelName,
       };
     }
-  }
-
-  async getEmbedding(text: string): Promise<number[]> {
-    if (!this.genAI) return [];
-    const model = this.genAI.getGenerativeModel({ model: 'text-embedding-004' });
-    const result = await model.embedContent(text);
-    return result.embedding.values;
   }
 
 

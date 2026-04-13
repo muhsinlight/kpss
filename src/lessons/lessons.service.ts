@@ -44,29 +44,40 @@ export class LessonsService implements OnModuleInit {
       return topic;
     }
 
-    const relatedQuestions = await this.questionRepository.find({
-      where: [{ content: Like(`%${topic.name}%`) }, { lesson: topic.lesson.key as any }],
-      take: 3,
-    });
+    let generatedNote: string;
 
-    const questionTexts = relatedQuestions.map(q => q.content);
-
-    const generatedNote = await this.geminiService.generateStudyNote(topic.name, questionTexts);
-
-    const verification = await this.geminiService.verifyNote(topic.name, generatedNote);
-
-    let practiceQuestion = null;
     try {
-      practiceQuestion = await this.genQuestionForTopic(topic.name);
-    } catch (e) {
-        this.logger.error('Practice question generation failed', e);
-      }
+      const relatedQuestions = await this.questionRepository.find({
+        select: ['content'],
+        where: { content: Like(`%${topic.name}%`) },
+        take: 3,
+      });
+
+      const questionTexts = relatedQuestions.map(q => q.content);
+      generatedNote = await this.geminiService.generateStudyNote(topic.name, questionTexts);
+    } catch (error: any) {
+      this.logger.error(`Note generation failed for topic "${topic.name}":`, error?.message);
+      throw new NotFoundException(`Not üretilemedi: ${error?.message || 'Bilinmeyen hata'}`);
+    }
 
     topic.note = generatedNote;
+    topic.lastGeneratedAt = new Date();
+
+    let verification: { isVerified: boolean; feedback?: string } = { isVerified: false };
+    try {
+      verification = await this.geminiService.verifyNote(topic.name, generatedNote);
+    } catch (e: any) {
+      this.logger.warn(`Note verification skipped for "${topic.name}": ${e?.message}`);
+    }
     topic.isVerified = verification.isVerified;
     topic.aiFeedback = verification.feedback;
-    topic.practiceQuestion = practiceQuestion;
-    topic.lastGeneratedAt = new Date();
+
+    try {
+      topic.practiceQuestion = await this.genQuestionForTopic(topic.name);
+    } catch (e: any) {
+      this.logger.warn(`Practice question skipped for "${topic.name}": ${e?.message}`);
+      topic.practiceQuestion = undefined;
+    }
 
     return this.topicRepository.save(topic);
   }

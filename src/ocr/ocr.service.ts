@@ -17,6 +17,12 @@ export class OcrService {
         throw new Error(`File not found: ${imagePath}`);
       }
 
+      const fileStat = fs.statSync(imagePath);
+      const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+      if (fileStat.size > MAX_FILE_SIZE) {
+        throw new Error(`File too large (${(fileStat.size / 1024 / 1024).toFixed(1)}MB). Maximum allowed: 10MB.`);
+      }
+
       const fileData = fs.readFileSync(imagePath);
       const mimeType = this.getMimeType(imagePath);
 
