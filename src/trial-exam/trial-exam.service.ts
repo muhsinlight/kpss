@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TrialExam } from './model/trial-exam.model';
 import { Question } from './model/question.model';
+import { Option } from './model/option.model';
 import { ExamResult, QuestionResult } from './interfaces/exam-result.interface';
 import { KpssLesson } from '../common/constants/kpss-lessons';
 
@@ -12,7 +13,9 @@ export class TrialExamService {
     @InjectRepository(TrialExam)
     private readonly trialExamRepository: Repository<TrialExam>,
     @InjectRepository(Question)
-    private readonly questionRepository: Repository<Question>
+    private readonly questionRepository: Repository<Question>,
+    @InjectRepository(Option)
+    private readonly optionRepository: Repository<Option>
   ) {}
 
   async createTrialExam(name: string): Promise<TrialExam> {
@@ -27,7 +30,7 @@ export class TrialExamService {
   async getExam(id: number): Promise<TrialExam> {
     const exam = await this.trialExamRepository.findOne({
       where: { id },
-      relations: ['questions'],
+      relations: ['questions', 'questions.options'],
     });
 
     if (!exam) {
@@ -48,14 +51,18 @@ export class TrialExamService {
       isOriginal: rest.isOriginal,
       year: rest.year,
       trialExam: exam,
+      options: []
     });
 
     if (options && typeof options === 'object') {
-      question.optionA = options.A || options.a;
-      question.optionB = options.B || options.b;
-      question.optionC = options.C || options.c;
-      question.optionD = options.D || options.d;
-      question.optionE = options.E || options.e;
+      const optionLabels = ['a', 'b', 'c', 'd', 'e'];
+      question.options = optionLabels
+        .filter(label => options[label] || options[label.toUpperCase()])
+        .map(label => this.optionRepository.create({
+          label: label,
+          content: options[label] || options[label.toUpperCase()],
+          question: question
+        }));
     }
 
     return this.questionRepository.save(question);
@@ -65,7 +72,7 @@ export class TrialExamService {
     // First, check if there's an existing exam named "Hızlandırılmış Deneme"
     const existingExam = await this.trialExamRepository.findOne({
       where: { name: 'Hızlandırılmış Deneme' },
-      relations: ['questions'],
+      relations: ['questions', 'questions.options'],
     });
 
     if (existingExam && existingExam.questions.length > 0) {
@@ -75,6 +82,7 @@ export class TrialExamService {
     // Fallback: pick random questions from the pool
     const questions = await this.questionRepository
       .createQueryBuilder('question')
+      .leftJoinAndSelect('question.options', 'option')
       .orderBy('RANDOM()')
       .limit(limit)
       .getMany();
@@ -166,14 +174,18 @@ export class TrialExamService {
         isOriginal: true,
         year: year,
         trialExam: exam,
+        options: []
       });
 
       if (q.options && typeof q.options === 'object') {
-        newQuestion.optionA = q.options.A || q.options.a;
-        newQuestion.optionB = q.options.B || q.options.b;
-        newQuestion.optionC = q.options.C || q.options.c;
-        newQuestion.optionD = q.options.D || q.options.d;
-        newQuestion.optionE = q.options.E || q.options.e;
+        const optionLabels = ['a', 'b', 'c', 'd', 'e'];
+        newQuestion.options = optionLabels
+          .filter(label => q.options[label] || q.options[label.toUpperCase()])
+          .map(label => this.optionRepository.create({
+            label: label,
+            content: q.options[label] || q.options[label.toUpperCase()],
+            question: newQuestion
+          }));
       }
 
       questionsToCreate.push(newQuestion);
