@@ -69,7 +69,6 @@ export class TrialExamService {
   }
 
   async getQuickExam(limit: number = 20): Promise<any> {
-    // First, check if there's an existing exam named "Hızlandırılmış Deneme"
     const existingExam = await this.trialExamRepository.findOne({
       where: { name: 'Hızlandırılmış Deneme' },
       relations: ['questions', 'questions.options'],
@@ -79,7 +78,6 @@ export class TrialExamService {
       return existingExam;
     }
 
-    // Fallback: pick random questions from the pool
     const questions = await this.questionRepository
       .createQueryBuilder('question')
       .leftJoinAndSelect('question.options', 'option')
@@ -95,13 +93,8 @@ export class TrialExamService {
   }
 
   async evaluateExam(examId: number, userAnswers: { [questionId: string]: string }): Promise<ExamResult> {
-    // If examId is 0, it's a virtual exam; we might need a different evaluation logic or just pass questions in
-    // For now, let's keep it simple as the frontend handles most of the scoring anyway
-    // But if we need backend evaluation:
     const exam = examId === 0 ? null : await this.getExam(examId);
 
-    // Virtual exam (examId=0): Puanlama frontend tarafında yapılır.
-    // Bu endpoint yalnızca gerçek sınavlar için backend değerlendirmesi sağlar.
     if (!exam) {
       return {
         totalQuestions: Object.keys(userAnswers).length,
@@ -151,12 +144,10 @@ export class TrialExamService {
     for (const q of questionsData) {
       const questionNumber = parseInt(q.number);
       
-      // Matematik ve Geometri kısımlarını atla (Genel Yetenek için 31-60 arası)
       if (lesson === KpssLesson.GenelYetenek && questionNumber > 30) {
         continue;
       }
 
-      // Soru dersini otomatik belirle (Basit bir mantıkla)
       let questionLesson = lesson;
       if (lesson === KpssLesson.GenelYetenek) {
         if (questionNumber <= 30) questionLesson = KpssLesson.Turkce;
@@ -193,8 +184,6 @@ export class TrialExamService {
 
     await this.questionRepository.save(questionsToCreate);
     
-    // Güncellenmiş exam objesini dön (sorularla birlikte)
     return this.getExam(exam.id);
   }
 }
-

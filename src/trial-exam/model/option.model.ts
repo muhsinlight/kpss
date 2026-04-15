@@ -10,7 +10,7 @@ export class Option {
   content!: string;
 
   @Column()
-  label!: string; // a, b, c, d, e
+  label!: string;
 
   @ManyToOne(() => Question, (question) => question.options, { onDelete: 'CASCADE' })
   question!: Question;
