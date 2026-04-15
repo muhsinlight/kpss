@@ -7,6 +7,7 @@ import { KPSS_TOPICS } from '../common/constants/kpss-topics';
 import { Question } from '../trial-exam/model/question.model';
 import { Lesson } from './entities/lesson.entity';
 import { Topic } from './entities/topic.entity';
+import { MathTopic } from './entities/math-topic.entity';
 
 @Injectable()
 export class LessonsService implements OnModuleInit {
@@ -17,30 +18,36 @@ export class LessonsService implements OnModuleInit {
     private lessonRepository: Repository<Lesson>,
     @InjectRepository(Topic)
     private topicRepository: Repository<Topic>,
+    @InjectRepository(MathTopic)
+    private mathTopicRepository: Repository<MathTopic>,
     @InjectRepository(Question)
     private questionRepository: Repository<Question>,
     private geminiService: GeminiService
   ) {}
 
-  async getTopicNoteWithAI(topicId: number) {
-    const topic = await this.topicRepository.findOne({
+  async getTopicNoteWithAI(topicId: number, forceAi: boolean = false) {
+    // Try finding in Topic first
+    let topic: any = await this.topicRepository.findOne({
       where: { id: topicId },
       relations: ['lesson'],
     });
+
+    // If not found, try MathTopic
+    if (!topic) {
+        topic = await this.mathTopicRepository.findOne({
+            where: { id: topicId },
+            relations: ['lesson'],
+        });
+    }
 
     if (!topic) {
       throw new NotFoundException('Konu bulunamadı');
     }
 
-    const cacheExpiryDays = 30;
-    const cacheExpiryMs = cacheExpiryDays * 24 * 60 * 60 * 1000;
-    const now = new Date();
-    if (
-      topic.note &&
-      topic.isVerified &&
-      topic.lastGeneratedAt &&
-      now.getTime() - topic.lastGeneratedAt.getTime() < cacheExpiryMs
-    ) {
+    // For MathTopic, we might have definition/summary instead of note
+    const noteContent = topic.note || topic.definition || topic.summary;
+
+    if (!forceAi && noteContent) {
       return topic;
     }
 
@@ -60,26 +67,43 @@ export class LessonsService implements OnModuleInit {
       throw new NotFoundException(`Not üretilemedi: ${error?.message || 'Bilinmeyen hata'}`);
     }
 
-    topic.note = generatedNote;
-    topic.lastGeneratedAt = new Date();
-
-    let verification: { isVerified: boolean; feedback?: string } = { isVerified: false };
-    try {
-      verification = await this.geminiService.verifyNote(topic.name, generatedNote);
-    } catch (e: any) {
-      this.logger.warn(`Note verification skipped for "${topic.name}": ${e?.message}`);
-    }
-    topic.isVerified = verification.isVerified;
-    topic.aiFeedback = verification.feedback;
-
-    try {
-      topic.practiceQuestion = await this.genQuestionForTopic(topic.name);
-    } catch (e: any) {
-      this.logger.warn(`Practice question skipped for "${topic.name}": ${e?.message}`);
-      topic.practiceQuestion = undefined;
+    if (forceAi) {
+      return {
+        ...topic,
+        note: generatedNote,
+        isVerified: false,
+        aiFeedback: 'AI tarafından size özel oluşturuldu.',
+        lastGeneratedAt: new Date(),
+        isAiGenerated: true,
+      };
     }
 
-    return this.topicRepository.save(topic);
+    // Update the correct repository
+    if (topic instanceof Topic) {
+        topic.note = generatedNote;
+        topic.lastGeneratedAt = new Date();
+        
+        let verification: { isVerified: boolean; feedback?: string } = { isVerified: false };
+        try {
+          verification = await this.geminiService.verifyNote(topic.name, generatedNote);
+        } catch (e: any) {
+          this.logger.warn(`Note verification skipped for "${topic.name}": ${e?.message}`);
+        }
+        topic.isVerified = verification.isVerified;
+        topic.aiFeedback = verification.feedback;
+
+        try {
+          topic.practiceQuestion = await this.genQuestionForTopic(topic.name);
+        } catch (e: any) {
+          this.logger.warn(`Practice question skipped for "${topic.name}": ${e?.message}`);
+          topic.practiceQuestion = undefined;
+        }
+        return this.topicRepository.save(topic);
+    } else {
+        // For MathTopic
+        topic.definition = generatedNote;
+        return this.mathTopicRepository.save(topic);
+    }
   }
 
   private async genQuestionForTopic(topicName: string) {
@@ -93,6 +117,16 @@ export class LessonsService implements OnModuleInit {
   }
 
   async findTopicsByLesson(lessonId: number) {
+    const lesson = await this.lessonRepository.findOne({ where: { id: lessonId } });
+    if (!lesson) throw new NotFoundException('Ders bulunamadı');
+
+    if (lesson.key === KpssLesson.Matematik || lesson.key === KpssLesson.Geometri) {
+        return this.mathTopicRepository.find({
+            where: { lesson: { id: lessonId } },
+            order: { topicOrder: 'ASC' },
+        });
+    }
+
     return this.topicRepository.find({
       where: { lesson: { id: lessonId } },
       order: { name: 'ASC' },

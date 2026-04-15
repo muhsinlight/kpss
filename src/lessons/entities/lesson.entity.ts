@@ -1,5 +1,6 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany } from 'typeorm';
 import { Topic } from './topic.entity';
+import { MathTopic } from './math-topic.entity';
 
 @Entity()
 export class Lesson {
@@ -23,4 +24,7 @@ export class Lesson {
 
   @OneToMany(() => Topic, topic => topic.lesson)
   topics!: Topic[];
+
+  @OneToMany(() => MathTopic, mathTopic => mathTopic.lesson)
+  mathTopics!: MathTopic[];
 }

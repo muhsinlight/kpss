@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { LessonsService } from './lessons.service';
 
 @Controller('lessons')
@@ -6,8 +6,12 @@ export class LessonsController {
   constructor(private readonly lessonsService: LessonsService) {}
 
   @Get('topic/:id/note')
-  async getTopicNote(@Param('id', ParseIntPipe) id: number) {
-    return this.lessonsService.getTopicNoteWithAI(id);
+  async getTopicNote(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('forceAi') forceAi?: string,
+  ) {
+    const isForceAi = forceAi === 'true';
+    return this.lessonsService.getTopicNoteWithAI(id, isForceAi);
   }
 
   @Get()
