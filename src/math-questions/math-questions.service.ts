@@ -55,6 +55,7 @@ export class MathQuestionsService {
             questionText: cleanMathString(q.soru),
             options: cleanedOptions,
             category: cleanMathString(q.kategori),
+            correctAnswer: q.correctAnswer,
           };
 
           if (existing) {

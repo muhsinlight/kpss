@@ -19,4 +19,7 @@ export class MathQuestion {
 
   @Column({ nullable: true })
   category!: string;
+
+  @Column({ nullable: true })
+  correctAnswer!: string;
 }
