@@ -29,6 +29,9 @@ export class Topic {
   @Column({ type: 'timestamp', nullable: true })
   lastGeneratedAt?: Date;
 
+  @Column({ type: 'text', nullable: true })
+  audioUrl?: string;
+
   @ManyToOne(() => Lesson, lesson => lesson.topics)
   lesson!: Lesson;
 }

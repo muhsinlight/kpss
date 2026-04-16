@@ -14,6 +14,11 @@ export class LessonsController {
     return this.lessonsService.getTopicNoteWithAI(id, isForceAi);
   }
 
+  @Get('topic/:id/audio')
+  async getTopicAudio(@Param('id', ParseIntPipe) id: number) {
+    return this.lessonsService.getTopicAudio(id);
+  }
+
   @Get()
   async getLessons() {
     return this.lessonsService.findAll();

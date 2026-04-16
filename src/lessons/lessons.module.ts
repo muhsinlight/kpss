@@ -9,11 +9,17 @@ import { ChatModule } from '../chat/chat.module';
 import { Question } from '../trial-exam/model/question.model';
 
 import { LessonsController } from './lessons.controller';
+import { StorageModule } from '../storage/storage.module';
+import { AudioService } from './audio.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Lesson, Topic, MathTopic, Question]), ChatModule],
+  imports: [
+    TypeOrmModule.forFeature([Lesson, Topic, MathTopic, Question]), 
+    ChatModule,
+    StorageModule
+  ],
   controllers: [LessonsController],
-  providers: [LessonsService],
+  providers: [LessonsService, AudioService],
   exports: [LessonsService],
 })
 export class LessonsModule {}

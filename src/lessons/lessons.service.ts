@@ -8,6 +8,7 @@ import { Question } from '../trial-exam/model/question.model';
 import { Lesson } from './entities/lesson.entity';
 import { Topic } from './entities/topic.entity';
 import { MathTopic } from './entities/math-topic.entity';
+import { AudioService } from './audio.service';
 
 @Injectable()
 export class LessonsService implements OnModuleInit {
@@ -22,8 +23,35 @@ export class LessonsService implements OnModuleInit {
     private mathTopicRepository: Repository<MathTopic>,
     @InjectRepository(Question)
     private questionRepository: Repository<Question>,
-    private geminiService: GeminiService
+    private geminiService: GeminiService,
+    private audioService: AudioService
   ) {}
+
+  async getTopicAudio(topicId: number) {
+    let topic: any = await this.topicRepository.findOne({ where: { id: topicId } });
+    if (!topic) {
+        topic = await this.mathTopicRepository.findOne({ where: { id: topicId } });
+    }
+
+    if (!topic) throw new NotFoundException('Konu bulunamadı');
+    if (topic.audioUrl) return { audioUrl: topic.audioUrl };
+
+    const noteContent = topic.note || topic.definition || topic.summary;
+    if (!noteContent) throw new NotFoundException('Seslendirilecek not içeriği bulunamadı');
+
+    const fileName = `topic_${topic.id}_${Date.now()}`;
+    const audioUrl = await this.audioService.generateAndUploadAudio(noteContent, fileName);
+
+    topic.audioUrl = audioUrl;
+    
+    if (topic instanceof Topic) {
+        await this.topicRepository.save(topic);
+    } else {
+        await this.mathTopicRepository.save(topic);
+    }
+
+    return { audioUrl };
+  }
 
   async getTopicNoteWithAI(topicId: number, forceAi: boolean = false) {
     // Try finding in Topic first
