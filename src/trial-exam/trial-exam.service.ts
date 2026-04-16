@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, In } from 'typeorm';
 import { TrialExam } from './model/trial-exam.model';
 import { Question } from './model/question.model';
 import { Option } from './model/option.model';
@@ -74,21 +74,32 @@ export class TrialExamService {
       relations: ['questions', 'questions.options'],
     });
 
-    if (existingExam && existingExam.questions.length > 0) {
+    if (existingExam && existingExam.questions && existingExam.questions.length > 5) {
       return existingExam;
     }
 
-    const questions = await this.questionRepository
-      .createQueryBuilder('question')
-      .leftJoinAndSelect('question.options', 'option')
+    const randomResults = await this.questionRepository
+      .createQueryBuilder('q')
+      .select('q.id')
       .orderBy('RANDOM()')
-      .take(limit)
-      .getMany();
+      .limit(limit)
+      .getRawMany();
+
+    const ids = randomResults.map(r => r.q_id);
+
+    if (ids.length === 0) {
+      return { id: 0, name: 'Hızlandırılmış Deneme', questions: [] };
+    }
+
+    const questions = await this.questionRepository.find({
+      where: { id: In(ids) },
+      relations: ['options'],
+    });
 
     return {
       id: 0,
       name: 'Hızlandırılmış Deneme',
-      questions,
+      questions: questions.sort(() => Math.random() - 0.5),
     };
   }
 
