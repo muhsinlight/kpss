@@ -6,6 +6,7 @@ import { Question } from './model/question.model';
 import { Option } from './model/option.model';
 import { ExamResult, QuestionResult } from './interfaces/exam-result.interface';
 import { KpssLesson } from '../common/constants/kpss-lessons';
+import { MathQuestion } from '../math-questions/entities/math-question.entity';
 
 @Injectable()
 export class TrialExamService {
@@ -15,7 +16,9 @@ export class TrialExamService {
     @InjectRepository(Question)
     private readonly questionRepository: Repository<Question>,
     @InjectRepository(Option)
-    private readonly optionRepository: Repository<Option>
+    private readonly optionRepository: Repository<Option>,
+    @InjectRepository(MathQuestion)
+    private readonly mathQuestionRepository: Repository<MathQuestion>
   ) {}
 
   async createTrialExam(name: string): Promise<TrialExam> {
@@ -69,38 +72,65 @@ export class TrialExamService {
   }
 
   async getQuickExam(limit: number = 20): Promise<any> {
-    const existingExam = await this.trialExamRepository.findOne({
-      where: { name: 'Hızlandırılmış Deneme' },
-      relations: ['questions', 'questions.options'],
-    });
+    try {
+      // 1. Önce genel havuzdan matematik dışı soruları seçelim
+      const randomGeneralResults = await this.questionRepository
+        .createQueryBuilder('q')
+        .select('q.id')
+        .where('q.lesson NOT IN (:...excludeLessons)', { 
+            excludeLessons: [KpssLesson.Matematik, KpssLesson.Geometri] 
+        })
+        .orderBy('RANDOM()')
+        .limit(limit) 
+        .getRawMany();
 
-    if (existingExam && existingExam.questions && existingExam.questions.length > 5) {
-      return existingExam;
+      const generalIds = randomGeneralResults.map(r => r.q_id);
+      let finalQuestions: any[] = [];
+
+      if (generalIds.length > 0) {
+        finalQuestions = await this.questionRepository.find({
+          where: { id: In(generalIds) },
+          relations: ['options'],
+        });
+      }
+
+      // 2. MathQuestion tablosundan rastgele 10 soru seçmeye çalışalım
+      try {
+        const mathResults = await this.mathQuestionRepository
+          .createQueryBuilder('mq')
+          .orderBy('RANDOM()')
+          .limit(10)
+          .getMany();
+
+        if (mathResults && mathResults.length > 0) {
+          const mappedMath = mathResults.map(mq => ({
+            id: `m_${mq.id}`, 
+            content: mq.questionText,
+            options: mq.options, // Frontend bunu parseAndRepair ile çözecek
+            correctAnswer: (mq as any).correctAnswer || "A",
+            lesson: KpssLesson.Matematik,
+            year: mq.year?.toString() || "",
+            isOriginal: true
+          }));
+          
+          // Mevcut sorulara ekle ve karıştır
+          finalQuestions = [...finalQuestions, ...mappedMath];
+        }
+      } catch (mathError) {
+        console.error('Math questions fetch error, continuing with general only:', mathError);
+      }
+
+      const shuffled = finalQuestions.sort(() => Math.random() - 0.5).slice(0, limit);
+
+      return {
+        id: 0,
+        name: 'Hızlandırılmış Deneme',
+        questions: shuffled,
+      };
+    } catch (error) {
+       console.error('Critical trial generation error:', error);
+       return { id: 0, name: 'Hızlandırılmış Deneme', questions: [] };
     }
-
-    const randomResults = await this.questionRepository
-      .createQueryBuilder('q')
-      .select('q.id')
-      .orderBy('RANDOM()')
-      .limit(limit)
-      .getRawMany();
-
-    const ids = randomResults.map(r => r.q_id);
-
-    if (ids.length === 0) {
-      return { id: 0, name: 'Hızlandırılmış Deneme', questions: [] };
-    }
-
-    const questions = await this.questionRepository.find({
-      where: { id: In(ids) },
-      relations: ['options'],
-    });
-
-    return {
-      id: 0,
-      name: 'Hızlandırılmış Deneme',
-      questions: questions.sort(() => Math.random() - 0.5),
-    };
   }
 
   async evaluateExam(examId: number, userAnswers: { [questionId: string]: string }): Promise<ExamResult> {

@@ -3,6 +3,7 @@ import { Inject, Injectable, InternalServerErrorException } from '@nestjs/common
 import { ConfigService } from '@nestjs/config';
 import { WINSTON_MODULE_PROVIDER } from 'nest-winston';
 import { Logger } from 'winston';
+import { MathQuestionsService } from '../math-questions/math-questions.service';
 
 export interface GeminiResponse {
   text: string;
@@ -41,6 +42,7 @@ Yanıt Akışı:
 `;
   constructor(
     private configService: ConfigService,
+    private readonly mathQuestionsService: MathQuestionsService,
     @Inject(WINSTON_MODULE_PROVIDER) private readonly logger: Logger
   ) {
     const apiKey = this.configService.get<string>('GEMINI_API_KEY');
@@ -87,15 +89,37 @@ Yanıt Akışı:
       throw new InternalServerErrorException('Gemini not initialized');
     }
 
+    let mathContext = '';
+    const isMathTopic = ['matematik', 'geometri', 'sayılar', 'problem', 'denklem', 'fonksiyon', 'küme', 'olasılık'].some(kw => 
+      topic.toLowerCase().includes(kw)
+    );
+
+    if (isMathTopic) {
+      try {
+        const mathQuestions = await this.mathQuestionsService.findAll();
+        const samples = mathQuestions
+          .sort(() => 0.5 - Math.random())
+          .slice(0, 3)
+          .map(q => `Soru: ${q.questionText}\nŞıklar: ${JSON.stringify(q.options)}`)
+          .join('\n\n');
+        
+        mathContext = `\nİşte veritabanından bazı örnek matematik soruları (LaTeX formatında):\n${samples}\n\nÖNEMLİ: Eğer matematiksel ifadeler kullanacaksan (kesir, kök, üs vb.), bunları mutlaka KaTeX uyumlu LaTeX formatında yaz (Örn: \\\\frac{a}{b}, \\\\sqrt{x}, x^2).`;
+      } catch (err) {
+        this.logger.warn('Could not fetch math questions for context', err);
+      }
+    }
+
     const prompt = `
       Sen bir soru hazırlama uzmanısın. KPSS (Kamu Personeli Seçme Sınavı) formatında, "${topic}" konusu ile ilgili 5 şıklı çoktan seçmeli bir soru üret.
+      ${mathContext}
 
       Kurallar:
       1. Soru kökü net, anlaşılır ve akademik olsun.
       2. 5 adet şık olsun (A, B, C, D, E).
       3. Sadece 1 doğru cevap olsun.
       4. Diğer 4 şık (çeldiriciler) mantıklı görünümlü ama yanlış olsun. Asla konu dışı saçma şıklar yazma.
-      5. Cevabı JSON formatında ver. Başka hiçbir açıklama yazma.
+      5. Eğer matematik sorusu ise, formülleri ve işlemleri KaTeX formatında (çift ters eğik çizgi kullanarak: \\\\frac gibi) yaz.
+      6. Cevabı JSON formatında ver. Başka hiçbir açıklama yazma.
 
       İstenen JSON Formatı:
       {

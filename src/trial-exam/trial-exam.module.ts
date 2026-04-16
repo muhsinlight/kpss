@@ -6,9 +6,10 @@ import { QuestionController } from './question.controller';
 import { TrialExam } from './model/trial-exam.model';
 import { Question } from './model/question.model';
 import { Option } from './model/option.model';
+import { MathQuestion } from '../math-questions/entities/math-question.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([TrialExam, Question, Option])],
+  imports: [TypeOrmModule.forFeature([TrialExam, Question, Option, MathQuestion])],
   controllers: [TrialExamController, QuestionController],
   providers: [TrialExamService],
   exports: [TrialExamService],
