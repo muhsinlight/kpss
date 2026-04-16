@@ -1,5 +1,5 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
-export type UserRole = 'STUDENT' | 'ADMIN';
+export type UserRole = 'ADMIN' | 'MEMBER' | 'PARENT';
 
 @Entity()
 export class User {
@@ -12,8 +12,14 @@ export class User {
   @Column()
   password!: string;
 
-  @Column({ type: 'varchar', default: 'STUDENT' })
-  role: UserRole = 'STUDENT';
+  @Column({ type: 'varchar', default: 'MEMBER' })
+  role: UserRole = 'MEMBER';
+
+  @Column({ unique: true, nullable: true })
+  childCode?: string;
+
+  @Column({ nullable: true })
+  parentId?: string;
 
   @Column({ default: 1 })
   level: number = 1;

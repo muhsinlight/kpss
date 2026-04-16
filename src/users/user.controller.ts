@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards, Req, Res, HttpStatus } from '@nestjs/common';
+import { Body, Controller, Post, Get, UseGuards, Req, Res, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
 import { UsersService } from './user.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -12,6 +12,21 @@ export class UsersController {
     private usersService: UsersService,
     private auditService: AuditService,
   ) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Get('me')
+  async getMe(@Req() req: any, @Res() res: Response) {
+    try {
+      const user = await this.usersService.findById(req.user.sub);
+      if (!user) {
+        return errorResponse(res, 'Kullanıcı bulunamadı', HttpStatus.NOT_FOUND);
+      }
+      const { password, refreshToken, ...result } = user;
+      return successResponse(res, result, 'Kullanıcı bilgileri getirildi');
+    } catch (error: any) {
+      return errorResponse(res, error.message || 'Kullanıcı bilgileri alınamadı');
+    }
+  }
 
   @UseGuards(JwtAuthGuard)
   @Post('change-password')

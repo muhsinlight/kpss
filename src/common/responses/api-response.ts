@@ -1,28 +1,35 @@
 import { HttpStatus } from '@nestjs/common';
 
+type ResponseStatus = 'success' | 'error';
+
 export class ApiResponse<T = any> {
-  private status: 'success' | 'error' = 'success';
+  private status: ResponseStatus = 'success';
   private message = 'İstek başarıyla tamamlandı';
   private data?: T;
-  private timestamp: string = new Date().toISOString();
+  private errorDetails?: any;
   private httpStatus: number = HttpStatus.OK;
 
-  success(message?: string, httpStatus?: number): this {
+
+  success(message?: string, httpStatus: number = HttpStatus.OK): this {
     this.status = 'success';
-    if (message) this.message = message;
-    if (httpStatus) this.httpStatus = httpStatus;
+    this.message = message ?? this.message;
+    this.httpStatus = httpStatus;
     return this;
   }
-
-  error(message?: string, httpStatus?: number): this {
+  error(
+    message: string = 'Bir hata oluştu',
+    httpStatus: number = HttpStatus.BAD_REQUEST,
+    errorDetails?: any,
+  ): this {
     this.status = 'error';
-    if (message) this.message = message;
-    if (httpStatus) this.httpStatus = httpStatus;
+    this.message = message;
+    this.httpStatus = httpStatus;
+    this.errorDetails = errorDetails;
     return this;
   }
 
-  setData(data?: T): this {
-    if (data !== undefined) this.data = data;
+  setData(data: T): this {
+    this.data = data;
     return this;
   }
 
@@ -30,16 +37,21 @@ export class ApiResponse<T = any> {
     const base = {
       status: this.status,
       message: this.message,
-      timestamp: this.timestamp,
+      timestamp: new Date().toISOString(), 
+      httpStatus: this.httpStatus, 
     };
 
     if (this.status === 'error') {
-      return base;
+      return {
+        ...base,
+        error: this.errorDetails ?? null,
+      };
     }
-
-    return { ...base, data: this.data ?? null };
+    return {
+      ...base,
+      data: this.data ?? null,
+    };
   }
-
   getStatus(): number {
     return this.httpStatus;
   }

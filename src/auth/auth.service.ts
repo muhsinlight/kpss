@@ -1,77 +1,138 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { generateToken } from '../common/utils/jwt';
 import * as jwt from 'jsonwebtoken';
-import { UsersService } from '../users/user.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { User } from '../users/user.entity';
-import { UserDto } from '../users/dto/user.dto';
+import { generateToken } from '../common/utils/jwt';
 import { hashPassword, comparePassword } from '../common/utils/hash';
+import { UsersService } from '../users/user.service';
+import { User, UserRole } from '../users/user.entity';
+import { UserDto } from '../users/dto/user.dto';
 
 @Injectable()
 export class AuthService {
   constructor(
-    private userService: UsersService,
-    private configService: ConfigService,
+    private readonly userService: UsersService,
+    private readonly configService: ConfigService,
     @InjectRepository(User)
-    private repo: Repository<User>
+    private readonly repo: Repository<User>,
   ) {}
+
   async register(dto: UserDto) {
-    const hashed = await hashPassword(dto.password);
-    const user = this.repo.create({ ...dto, password: hashed, role: 'STUDENT' });
-    return this.repo.save(user);
-  }
+    const role = dto.role ?? 'MEMBER';
+    const hashedPassword = await hashPassword(dto.password);
 
-  async login(user: any) {
-    const jwtSecret = this.configService.getOrThrow<string>('JWT_SECRET');
-    const jwtRefreshSecret = this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
-    const payload = { username: user.username, sub: user.id, role: user.role };
-    const access_token = generateToken(payload, jwtSecret, 3600);
-    const refresh_token = generateToken(payload, jwtRefreshSecret, 604800);
+    let childCode: string | undefined;
+    let parentUser: User | null = null;
 
-    await this.repo.update(user.id, { refreshToken: refresh_token });
-
-    return {
-      access_token,
-      refresh_token,
-    };
-  }
-
-  async refreshToken(oldRefreshToken: string) {
-    const jwtSecret = this.configService.getOrThrow<string>('JWT_SECRET');
-    const jwtRefreshSecret = this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
-    let payload: any;
-    try {
-      payload = jwt.verify(oldRefreshToken, jwtRefreshSecret);
-    } catch (e) {
-      throw new InternalServerErrorException('Süresi dolmuş veya geçersiz refresh token');
+    if (role === 'MEMBER') {
+      childCode = this.generateChildCode();
     }
 
-    const userId = payload.sub;
-    const user = await this.repo.findOne({ where: { id: userId } });
+    if (role === 'PARENT') {
+      if (!dto.childCode) {
+        throw new BadRequestException('Child code gerekli');
+      }
+
+      parentUser = await this.repo.findOne({
+        where: { childCode: dto.childCode },
+      });
+
+      if (!parentUser) {
+        throw new BadRequestException('Geçersiz child code');
+      }
+    }
+
+    const user = this.repo.create({
+      ...dto,
+      password: hashedPassword,
+      role: role as UserRole,
+      childCode,
+    });
+
+    const savedUser = await this.repo.save(user);
+
+    if (role === 'PARENT' && parentUser) {
+      parentUser.parentId = savedUser.id;
+      await this.repo.save(parentUser);
+    }
+
+    return savedUser;
+  }
+  async login(user: any) {
+    const tokens = this.generateTokens(user);
+
+    await this.repo.update(user.id, {
+      refreshToken: tokens.refresh_token,
+    });
+
+    return tokens;
+  }
+  async refreshToken(oldRefreshToken: string) {
+    const payload = this.verifyRefreshToken(oldRefreshToken);
+
+    const user = await this.repo.findOne({
+      where: { id: payload.sub },
+    });
 
     if (!user || user.refreshToken !== oldRefreshToken) {
-      throw new InternalServerErrorException('Geçersiz refresh token');
+      throw new UnauthorizedException('Geçersiz refresh token');
     }
 
-    const newPayload = { username: user.username, sub: user.id, role: user.role };
-    const new_access_token = generateToken(newPayload, jwtSecret, 3600);
-    const new_refresh_token = generateToken(newPayload, jwtRefreshSecret, 604800);
+    const tokens = this.generateTokens(user);
 
-    await this.repo.update(user.id, { refreshToken: new_refresh_token });
+    await this.repo.update(user.id, {
+      refreshToken: tokens.refresh_token,
+    });
+
+    return tokens;
+  }
+  async validateUser(username: string, pass: string) {
+    const user = await this.userService.findByUsername(username);
+
+    if (!user) return null;
+
+    const isMatch = await comparePassword(pass, user.password);
+    if (!isMatch) return null;
+
+    const { password, ...result } = user;
+    return result;
+  }
+  private generateTokens(user: any) {
+    const jwtSecret = this.configService.getOrThrow<string>('JWT_SECRET');
+    const jwtRefreshSecret =
+      this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
+
+    const payload = {
+      username: user.username,
+      sub: user.id,
+      role: user.role,
+    };
 
     return {
-      access_token: new_access_token,
-      refresh_token: new_refresh_token,
+      access_token: generateToken(payload, jwtSecret, 3600),
+      refresh_token: generateToken(payload, jwtRefreshSecret, 604800),
     };
   }
-  async validateUser(username: string, pass: string): Promise<any> {
-    const user = await this.userService.findByUsername(username);
-    if (user && (await comparePassword(pass, user.password))) {
-      const { password, ...result } = user;
-      return result;
+
+  private verifyRefreshToken(token: string) {
+    const jwtRefreshSecret =
+      this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
+
+    try {
+      return jwt.verify(token, jwtRefreshSecret) as any;
+    } catch {
+      throw new UnauthorizedException(
+        'Süresi dolmuş veya geçersiz refresh token',
+      );
     }
-    return null;
+  }
+
+  private generateChildCode(): string {
+    return Math.random().toString(36).substring(2, 10).toUpperCase();
   }
 }

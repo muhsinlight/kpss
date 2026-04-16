@@ -82,7 +82,7 @@ export class TrialExamService {
       .createQueryBuilder('question')
       .leftJoinAndSelect('question.options', 'option')
       .orderBy('RANDOM()')
-      .limit(limit)
+      .take(limit)
       .getMany();
 
     return {

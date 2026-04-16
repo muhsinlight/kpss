@@ -29,8 +29,8 @@ export class AuthController {
       if (!user) {
         return errorResponse(res, 'Kullanıcı adı veya parola hatalı', HttpStatus.UNAUTHORIZED);
       }
-      const token = await this.authService.login(user);
-      return successResponse(res, token, 'Giriş başarılı');
+      const result = await this.authService.login(user);
+      return successResponse(res, { ...result, user }, 'Giriş başarılı');
     } catch (error: any) {
       return errorResponse(res, error.message || 'Giriş başarısız', HttpStatus.INTERNAL_SERVER_ERROR);
     }
