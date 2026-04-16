@@ -4,9 +4,12 @@ import { Repository, In } from 'typeorm';
 import { TrialExam } from './model/trial-exam.model';
 import { Question } from './model/question.model';
 import { Option } from './model/option.model';
-import { ExamResult, QuestionResult } from './interfaces/exam-result.interface';
+import { ExamResult } from './interfaces/exam-result.interface';
 import { KpssLesson } from '../common/constants/kpss-lessons';
 import { MathQuestion } from '../math-questions/entities/math-question.entity';
+import { ExamEvaluatorService } from './services/exam-evaluator.service';
+import { ExamImporterService } from './services/exam-importer.service';
+import { QuestionMapper } from './utils/question.mapper';
 
 @Injectable()
 export class TrialExamService {
@@ -18,7 +21,9 @@ export class TrialExamService {
     @InjectRepository(Option)
     private readonly optionRepository: Repository<Option>,
     @InjectRepository(MathQuestion)
-    private readonly mathQuestionRepository: Repository<MathQuestion>
+    private readonly mathQuestionRepository: Repository<MathQuestion>,
+    private readonly evaluatorService: ExamEvaluatorService,
+    private readonly importerService: ExamImporterService
   ) {}
 
   async createTrialExam(name: string): Promise<TrialExam> {
@@ -44,7 +49,6 @@ export class TrialExamService {
 
   async addQuestionToExam(examId: number, questionData: any): Promise<Question> {
     const exam = await this.getExam(examId);
-
     const { options, ...rest } = questionData;
 
     const question = this.questionRepository.create({
@@ -57,23 +61,26 @@ export class TrialExamService {
       options: []
     });
 
+    const savedQuestion = await this.questionRepository.save(question);
+
     if (options && typeof options === 'object') {
       const optionLabels = ['a', 'b', 'c', 'd', 'e'];
-      question.options = optionLabels
+      const optionsToCreate = optionLabels
         .filter(label => options[label] || options[label.toUpperCase()])
         .map(label => this.optionRepository.create({
           label: label,
           content: options[label] || options[label.toUpperCase()],
-          question: question
+          question: savedQuestion
         }));
+      
+      await this.optionRepository.save(optionsToCreate);
     }
 
-    return this.questionRepository.save(question);
+    return savedQuestion;
   }
 
   async getQuickExam(limit: number = 20): Promise<any> {
     try {
-      // 1. Önce genel havuzdan matematik dışı soruları seçelim
       const randomGeneralResults = await this.questionRepository
         .createQueryBuilder('q')
         .select('q.id')
@@ -85,42 +92,27 @@ export class TrialExamService {
         .getRawMany();
 
       const generalIds = randomGeneralResults.map(r => r.q_id);
-      let finalQuestions: any[] = [];
+      let questions: any[] = [];
 
       if (generalIds.length > 0) {
-        finalQuestions = await this.questionRepository.find({
+        questions = await this.questionRepository.find({
           where: { id: In(generalIds) },
           relations: ['options'],
         });
       }
 
-      // 2. MathQuestion tablosundan rastgele 10 soru seçmeye çalışalım
-      try {
-        const mathResults = await this.mathQuestionRepository
-          .createQueryBuilder('mq')
-          .orderBy('RANDOM()')
-          .limit(10)
-          .getMany();
+      const mathResults = await this.mathQuestionRepository
+        .createQueryBuilder('mq')
+        .orderBy('RANDOM()')
+        .limit(10)
+        .getMany();
 
-        if (mathResults && mathResults.length > 0) {
-          const mappedMath = mathResults.map(mq => ({
-            id: `m_${mq.id}`, 
-            content: mq.questionText,
-            options: mq.options, // Frontend bunu parseAndRepair ile çözecek
-            correctAnswer: (mq as any).correctAnswer || "A",
-            lesson: KpssLesson.Matematik,
-            year: mq.year?.toString() || "",
-            isOriginal: true
-          }));
-          
-          // Mevcut sorulara ekle ve karıştır
-          finalQuestions = [...finalQuestions, ...mappedMath];
-        }
-      } catch (mathError) {
-        console.error('Math questions fetch error, continuing with general only:', mathError);
+      if (mathResults?.length > 0) {
+        const mappedMath = mathResults.map(mq => QuestionMapper.toViewModel(mq));
+        questions = [...questions, ...mappedMath];
       }
 
-      const shuffled = finalQuestions.sort(() => Math.random() - 0.5).slice(0, limit);
+      const shuffled = questions.sort(() => Math.random() - 0.5).slice(0, limit);
 
       return {
         id: 0,
@@ -128,7 +120,7 @@ export class TrialExamService {
         questions: shuffled,
       };
     } catch (error) {
-       console.error('Critical trial generation error:', error);
+       console.error('Trial generation error:', error);
        return { id: 0, name: 'Hızlandırılmış Deneme', questions: [] };
     }
   }
@@ -136,95 +128,19 @@ export class TrialExamService {
   async evaluateExam(examId: number, userAnswers: { [questionId: string]: string }): Promise<ExamResult> {
     const exam = examId === 0 ? null : await this.getExam(examId);
 
-    if (!exam) {
+    if (!exam || !exam.questions) {
       return {
         totalQuestions: Object.keys(userAnswers).length,
-        correctCount: 0,
-        incorrectCount: 0,
-        emptyCount: 0,
-        score: 0,
-        details: [],
+        correctCount: 0, incorrectCount: 0, emptyCount: 0, score: 0, details: [],
       };
     }
 
-    let correctCount = 0;
-    let incorrectCount = 0;
-    let emptyCount = 0;
-    const details: QuestionResult[] = [];
-
-    exam.questions.forEach(q => {
-      const userAnswer = userAnswers[q.id];
-      const correctAnswer = q.correctAnswer || '';
-      if (!userAnswer) {
-        emptyCount++;
-        details.push({ questionId: q.id, status: 'EMPTY', correctAnswer });
-      } else if (userAnswer.toUpperCase() === correctAnswer.toUpperCase()) {
-        correctCount++;
-        details.push({ questionId: q.id, status: 'CORRECT', userAnswer, correctAnswer });
-      } else {
-        incorrectCount++;
-        details.push({ questionId: q.id, status: 'INCORRECT', userAnswer, correctAnswer });
-      }
-    });
-
-    return {
-      totalQuestions: exam.questions.length,
-      correctCount,
-      incorrectCount,
-      emptyCount,
-      score: correctCount - incorrectCount / 4,
-      details,
-    };
+    return this.evaluatorService.evaluate(exam.questions, userAnswers);
   }
 
   async importExamFromJson(name: string, lesson: KpssLesson, year: string, questionsData: any[]): Promise<TrialExam> {
     const exam = await this.createTrialExam(name);
-    
-    const questionsToCreate: Question[] = [];
-
-    for (const q of questionsData) {
-      const questionNumber = parseInt(q.number);
-      
-      if (lesson === KpssLesson.GenelYetenek && questionNumber > 30) {
-        continue;
-      }
-
-      let questionLesson = lesson;
-      if (lesson === KpssLesson.GenelYetenek) {
-        if (questionNumber <= 30) questionLesson = KpssLesson.Turkce;
-      } else if (lesson === KpssLesson.GenelKultur) {
-        if (questionNumber <= 27) questionLesson = KpssLesson.Tarih;
-        else if (questionNumber <= 45) questionLesson = KpssLesson.Cografya;
-        else if (questionNumber <= 54) questionLesson = KpssLesson.Vatandaslik;
-        else questionLesson = KpssLesson.GuncelBilgiler;
-      }
-
-       const newQuestion = this.questionRepository.create({
-        content: q.text,
-        correctAnswer: q.correctAnswer,
-        lesson: questionLesson,
-        isOriginal: true,
-        year: year,
-        trialExam: exam,
-        options: []
-      });
-
-      if (q.options && typeof q.options === 'object') {
-        const optionLabels = ['a', 'b', 'c', 'd', 'e'];
-        newQuestion.options = optionLabels
-          .filter(label => q.options[label] || q.options[label.toUpperCase()])
-          .map(label => this.optionRepository.create({
-            label: label,
-            content: q.options[label] || q.options[label.toUpperCase()],
-            question: newQuestion
-          }));
-      }
-
-      questionsToCreate.push(newQuestion);
-    }
-
-    await this.questionRepository.save(questionsToCreate);
-    
+    await this.importerService.importFromJson(exam, lesson, year, questionsData);
     return this.getExam(exam.id);
   }
 }
