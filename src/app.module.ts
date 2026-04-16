@@ -18,6 +18,7 @@ import { TrialExamModule } from './trial-exam/trial-exam.module';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuditModule } from './audit/audit.module';
 import { ProfileModule } from './profile/profile.module';
+import { MathQuestionsModule } from './math-questions/math-questions.module';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { ProfileModule } from './profile/profile.module';
     TrialExamModule,
     AuditModule,
     ProfileModule,
+    MathQuestionsModule,
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
