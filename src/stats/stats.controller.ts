@@ -24,6 +24,14 @@ export class StatsController {
         body.empty,
         body.topic
       );
+      if (body.topic) {
+        await this.statsService.updateTopicPerformance(req.user, body.lesson as any, body.topic, {
+          correct: body.correct,
+          incorrect: body.incorrect,
+          empty: body.empty,
+        });
+      }
+
       return successResponse(res, result, 'İstatistik başarıyla eklendi');
     } catch (error: any) {
       return errorResponse(res, error.message || 'İstatistik eklenirken hata oluştu');
@@ -33,7 +41,8 @@ export class StatsController {
   @Get('my-stats')
   async getMyStats(@Res() res: Response, @Request() req: any) {
     try {
-      const stats = await this.statsService.getUserStats(req.user.id);
+      const userId = req.user.id || req.user.userId || req.user.sub;
+      const stats = await this.statsService.getUserStats(userId);
       return successResponse(res, stats, 'İstatistikler getirildi');
     } catch (error: any) {
       return errorResponse(res, error.message || 'İstatistikler alınırken hata oluştu');

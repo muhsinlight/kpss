@@ -4,6 +4,8 @@ import { Repository } from 'typeorm';
 import { ExamResult } from './exam-result.entity';
 import { User } from '../users/user.entity';
 import { StudyDuration } from './study-duration.entity';
+import { TopicPerformance } from './topic-performance.entity';
+import { KpssLesson } from '../common/constants/kpss-lessons';
 import { GamificationService } from '../gamification/gamification.service';
 import { GoalType } from '../gamification/daily-goal.entity';
 
@@ -16,6 +18,8 @@ export class StatsService {
     private studyRepo: Repository<StudyDuration>,
     @InjectRepository(User)
     private userRepo: Repository<User>,
+    @InjectRepository(TopicPerformance)
+    private topicRepo: Repository<TopicPerformance>,
     private readonly gamificationService: GamificationService
   ) {}
 
@@ -74,7 +78,53 @@ export class StatsService {
         rewardPoints: user?.rewardPoints || 0,
         nextLevelXp: (user?.level || 1) * 100,
       },
+      topicAnalysis: await this.getWeakTopics(userId),
     };
+  }
+
+  async updateTopicPerformance(
+    user: any,
+    lesson: KpssLesson,
+    topic: string,
+    result: { correct: number; incorrect: number; empty: number }
+  ) {
+    const userId = user.id || user.userId || user.sub;
+    
+    let performance = await this.topicRepo.findOne({
+      where: {
+        user: { id: userId },
+        lessonName: lesson,
+        topicName: topic,
+      },
+    });
+
+    if (!performance) {
+      performance = this.topicRepo.create({
+        user: { id: userId } as any,
+        lessonName: lesson,
+        topicName: topic,
+        correctCount: 0,
+        incorrectCount: 0,
+        emptyCount: 0,
+      });
+    }
+
+    performance.correctCount += result.correct;
+    performance.incorrectCount += result.incorrect;
+    performance.emptyCount += result.empty;
+
+    const total = performance.correctCount + performance.incorrectCount + performance.emptyCount;
+    performance.successRate = total > 0 ? (performance.correctCount / total) * 100 : 0;
+
+    await this.topicRepo.save(performance);
+  }
+
+  async getWeakTopics(userId: string) {
+    return this.topicRepo.find({
+      where: { user: { id: userId } },
+      order: { successRate: 'ASC' },
+      take: 5,
+    });
   }
 
   async addStudyTime(user: User, seconds: number) {

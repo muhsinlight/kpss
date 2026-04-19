@@ -9,9 +9,10 @@ import { TrialExam } from './model/trial-exam.model';
 import { Question } from './model/question.model';
 import { Option } from './model/option.model';
 import { MathQuestion } from '../math-questions/entities/math-question.entity';
+import { StatsModule } from '../stats/stats.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([TrialExam, Question, Option, MathQuestion])],
+  imports: [TypeOrmModule.forFeature([TrialExam, Question, Option, MathQuestion]), StatsModule],
   controllers: [TrialExamController, QuestionController],
   providers: [TrialExamService, ExamEvaluatorService, ExamImporterService],
   exports: [TrialExamService, ExamEvaluatorService, ExamImporterService],

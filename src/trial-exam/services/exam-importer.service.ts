@@ -36,6 +36,7 @@ export class ExamImporterService {
         content: q.text,
         correctAnswer: q.correctAnswer,
         lesson: questionLesson,
+        topic: q.topic || q.category,
         isOriginal: true,
         year: year,
         trialExam: exam,

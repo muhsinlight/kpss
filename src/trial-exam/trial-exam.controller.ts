@@ -35,7 +35,7 @@ export class TrialExamController {
     @Body() submitExamDto: SubmitExamDto,
     @Req() req: any,
   ): Promise<ExamResult> {
-    const result = await this.trialExamService.evaluateExam(id, submitExamDto.answers);
+    const result = await this.trialExamService.evaluateExam(id, submitExamDto.answers, req.user);
     
     // Audit log
     await this.auditService.logAction('EXAM_SUBMISSION', req.user?.sub?.toString(), {

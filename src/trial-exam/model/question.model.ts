@@ -20,6 +20,9 @@ export class Question {
   @Column({ type: 'enum', enum: KpssLesson })
   lesson!: KpssLesson;
 
+  @Column({ nullable: true })
+  topic?: string;
+
   @Column({ default: false })
   isOriginal!: boolean;
 

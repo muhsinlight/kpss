@@ -8,10 +8,10 @@ export class QuestionMapper {
       id: `m_${mq.id}`,
       content: mq.questionText,
       options: mq.options,
-      correctAnswer: mq.correctAnswer,
+      correctAnswer: mq.correctAnswer || "A",
       lesson: KpssLesson.Matematik,
       year: mq.year?.toString() || "",
-      category: mq.category,
+      topic: mq.category,
       isOriginal: true
     };
   }

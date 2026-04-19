@@ -10,6 +10,8 @@ import { MathQuestion } from '../math-questions/entities/math-question.entity';
 import { ExamEvaluatorService } from './services/exam-evaluator.service';
 import { ExamImporterService } from './services/exam-importer.service';
 import { QuestionMapper } from './utils/question.mapper';
+import { StatsService } from '../stats/stats.service';
+import { User } from '../users/user.entity';
 
 @Injectable()
 export class TrialExamService {
@@ -23,7 +25,8 @@ export class TrialExamService {
     @InjectRepository(MathQuestion)
     private readonly mathQuestionRepository: Repository<MathQuestion>,
     private readonly evaluatorService: ExamEvaluatorService,
-    private readonly importerService: ExamImporterService
+    private readonly importerService: ExamImporterService,
+    private readonly statsService: StatsService
   ) {}
 
   async createTrialExam(name: string): Promise<TrialExam> {
@@ -124,8 +127,7 @@ export class TrialExamService {
        return { id: 0, name: 'Hızlandırılmış Deneme', questions: [] };
     }
   }
-
-  async evaluateExam(examId: number, userAnswers: { [questionId: string]: string }): Promise<ExamResult> {
+  async evaluateExam(examId: number, userAnswers: { [questionId: string]: string }, user?: User): Promise<ExamResult> {
     const exam = examId === 0 ? null : await this.getExam(examId);
 
     if (!exam || !exam.questions) {
@@ -135,7 +137,22 @@ export class TrialExamService {
       };
     }
 
-    return this.evaluatorService.evaluate(exam.questions, userAnswers);
+    const result = this.evaluatorService.evaluate(exam.questions, userAnswers);
+
+    if (user && result.details.length > 0) {
+      for (const detail of result.details) {
+        const question = exam.questions.find(q => q.id === detail.questionId);
+        if (question && question.topic) {
+          await this.statsService.updateTopicPerformance(user, question.lesson, question.topic, {
+            correct: detail.status === 'CORRECT' ? 1 : 0,
+            incorrect: detail.status === 'INCORRECT' ? 1 : 0,
+            empty: detail.status === 'EMPTY' ? 1 : 0,
+          });
+        }
+      }
+    }
+
+    return result;
   }
 
   async importExamFromJson(name: string, lesson: KpssLesson, year: string, questionsData: any[]): Promise<TrialExam> {
