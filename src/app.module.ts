@@ -19,7 +19,8 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AuditModule } from './audit/audit.module';
 import { ProfileModule } from './profile/profile.module';
 import { MathQuestionsModule } from './math-questions/math-questions.module';
-
+import { FriendsModule } from './friends/friends.module';
+import { StudyRoomsModule } from './study-rooms/study-rooms.module';
 @Module({
   imports: [
     WinstonModule.forRoot({
@@ -51,6 +52,8 @@ import { MathQuestionsModule } from './math-questions/math-questions.module';
     AuditModule,
     ProfileModule,
     MathQuestionsModule,
+    FriendsModule,
+    StudyRoomsModule,
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
@@ -61,4 +64,4 @@ import { MathQuestionsModule } from './math-questions/math-questions.module';
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule {}

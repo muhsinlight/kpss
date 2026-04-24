@@ -1,15 +1,11 @@
 import { HttpStatus } from '@nestjs/common';
-
 type ResponseStatus = 'success' | 'error';
-
 export class ApiResponse<T = any> {
   private status: ResponseStatus = 'success';
   private message = 'İstek başarıyla tamamlandı';
   private data?: T;
   private errorDetails?: any;
   private httpStatus: number = HttpStatus.OK;
-
-
   success(message?: string, httpStatus: number = HttpStatus.OK): this {
     this.status = 'success';
     this.message = message ?? this.message;
@@ -27,12 +23,10 @@ export class ApiResponse<T = any> {
     this.errorDetails = errorDetails;
     return this;
   }
-
   setData(data: T): this {
     this.data = data;
     return this;
   }
-
   build() {
     const base = {
       status: this.status,
@@ -40,7 +34,6 @@ export class ApiResponse<T = any> {
       timestamp: new Date().toISOString(), 
       httpStatus: this.httpStatus, 
     };
-
     if (this.status === 'error') {
       return {
         ...base,

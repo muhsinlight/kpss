@@ -6,7 +6,6 @@ import { ChatGateway } from './chat.gateway';
 import { AuthModule } from '../auth/auth.module';
 import { ProfileModule } from '../profile/profile.module';
 import { MathQuestionsModule } from '../math-questions/math-questions.module';
-
 @Module({
   imports: [AuthModule, ProfileModule, MathQuestionsModule],
   controllers: [ChatController],
@@ -14,4 +13,3 @@ import { MathQuestionsModule } from '../math-questions/math-questions.module';
   exports: [ChatService, GeminiService],
 })
 export class ChatModule {}
-

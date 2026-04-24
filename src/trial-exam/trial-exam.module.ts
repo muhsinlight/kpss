@@ -10,7 +10,6 @@ import { Question } from './model/question.model';
 import { Option } from './model/option.model';
 import { MathQuestion } from '../math-questions/entities/math-question.entity';
 import { StatsModule } from '../stats/stats.module';
-
 @Module({
   imports: [TypeOrmModule.forFeature([TrialExam, Question, Option, MathQuestion]), StatsModule],
   controllers: [TrialExamController, QuestionController],
@@ -18,4 +17,3 @@ import { StatsModule } from '../stats/stats.module';
   exports: [TrialExamService, ExamEvaluatorService, ExamImporterService],
 })
 export class TrialExamModule {}
-

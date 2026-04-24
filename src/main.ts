@@ -1,10 +1,8 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DatabaseExceptionFilter } from './common/filters/database-exception.filter';
-
 import { WinstonModule, utilities as nestWinstonModuleUtilities } from 'nest-winston';
 import * as winston from 'winston';
-
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     logger: WinstonModule.createLogger({
@@ -22,7 +20,6 @@ async function bootstrap() {
       ],
     }),
   });
-
   const frontendEnv = process.env.FRONTEND_URLS;
   if (!frontendEnv) {
     console.error('Missing FRONTEND_URL or FRONTEND_URLS environment variable. Aborting startup.');
@@ -32,7 +29,6 @@ async function bootstrap() {
     .split(',')
     .map(u => u.trim())
     .filter(Boolean);
-
   app.enableCors({
     origin: (origin: string, callback: (arg0: Error | null, arg1: boolean) => any) => {
       if (!origin) return callback(null, true);

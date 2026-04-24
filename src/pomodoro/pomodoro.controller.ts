@@ -2,11 +2,9 @@ import { Controller, Get, Query, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { PomodoroService } from './pomodoro.service';
 import { successResponse, errorResponse } from '../common/utils/response';
-
 @Controller('pomodoro')
 export class PomodoroController {
   constructor(private readonly pomodoroService: PomodoroService) {}
-
   @Get('config')
   getConfig(@Res() res: Response) {
     try {
@@ -16,7 +14,6 @@ export class PomodoroController {
       return errorResponse(res, error.message || 'Ayarlar alınırken hata oluştu');
     }
   }
-
   @Get('phases')
   getPhases(@Res() res: Response, @Query('cycles') cycles?: string) {
     try {

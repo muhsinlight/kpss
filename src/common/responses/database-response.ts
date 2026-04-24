@@ -1,5 +1,4 @@
 import { HttpStatus } from '@nestjs/common';
-
 export class DatabaseResponse {
   static handle(error: any): { message: string; status: number } {
     switch (error.code) {

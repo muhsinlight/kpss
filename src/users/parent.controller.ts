@@ -5,12 +5,10 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guards';
 import { Roles } from '../auth/roles.decorator';
 import { successResponse, errorResponse } from '../common/utils/response';
-
 @Controller('parent')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class ParentController {
   constructor(private readonly parentingService: ParentingService) {}
-
   @Post('link-child')
   @Roles('PARENT')
   async linkChild(@Res() res: Response, @Request() req: any, @Body('childCode') childCode: string) {
@@ -21,7 +19,6 @@ export class ParentController {
       return errorResponse(res, error.message || 'Öğrenci bağlanırken hata oluştu.');
     }
   }
-
   @Get('my-children')
   @Roles('PARENT')
   async getMyChildren(@Res() res: Response, @Request() req: any) {

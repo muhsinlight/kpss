@@ -9,4 +9,4 @@ import { MathQuestionsService } from './math-questions.service';
   controllers: [MathQuestionsController],
   exports: [MathQuestionsService],
 })
-export class MathQuestionsModule {}
+export class MathQuestionsModule {}

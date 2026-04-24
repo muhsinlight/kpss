@@ -6,7 +6,6 @@ export interface ExamResult {
   score: number;
   details: QuestionResult[];
 }
-
 export interface QuestionResult {
   questionId: string;
   status: 'CORRECT' | 'INCORRECT' | 'EMPTY';

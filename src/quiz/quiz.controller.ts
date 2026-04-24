@@ -4,12 +4,10 @@ import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import { GeminiService } from '../chat/gemini.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { successResponse, errorResponse } from '../common/utils/response';
-
 @Controller('quiz')
 @UseGuards(JwtAuthGuard, ThrottlerGuard)
 export class QuizController {
   constructor(private readonly geminiService: GeminiService) {}
-
   @Throttle({ default: { limit: 20, ttl: 3600000 } })
   @Post('generate')
   async generateQuiz(@Res() res: Response, @Body('topic') topic: string) {

@@ -1,6 +1,3 @@
-/**
- * OCR bozulmalarını ve gereksiz karakterleri temizleyen yardımcı fonksiyonlar.
- */
 export function cleanMathString(str: string): string {
   if (!str) return str;
   return str

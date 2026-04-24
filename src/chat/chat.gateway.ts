@@ -13,16 +13,7 @@ import { GeminiService } from './gemini.service';
 import { ChatService } from './chat.service';
 import { UseGuards } from '@nestjs/common';
 import { WsJwtGuard } from '../auth/ws-jwt.guard';
-
-interface JoinRoomPayload {
-  roomId: string;
-}
-
-interface MessagePayload {
-  roomId: string;
-  message: string;
-}
-
+import { JoinRoomPayload, MessagePayload } from './interfaces/chat.interface';
 @WebSocketGateway({
   cors: {
     origin: '*',
@@ -33,21 +24,17 @@ interface MessagePayload {
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Server;
-
   constructor(
     private readonly geminiService: GeminiService,
     private readonly chatService: ChatService
   ) {}
-
   private readonly logger = new Logger(ChatGateway.name);
   private readonly userRooms = new Map<string, string>();
   private static readonly MAX_ROOM_SIZE = 2;
-
   handleConnection(client: Socket) {
     this.logger.log(`Client connected: ${client.id}`);
     client.emit('connected', { socketId: client.id });
   }
-
   async handleDisconnect(client: Socket) {
     const roomId = this.userRooms.get(client.id);
     if (roomId) {
@@ -58,27 +45,21 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
     this.logger.log(`Client disconnected: ${client.id}`);
   }
-
   @SubscribeMessage('joinRoom')
   async handleJoinRoom(@MessageBody() payload: JoinRoomPayload, @ConnectedSocket() client: Socket) {
     const userId = (client as any).user?.id;
-
     let roomId = payload?.roomId?.trim();
-
     if (!roomId) {
       client.emit('room_error', { message: 'roomId gerekli' });
       return;
     }
-
     if (roomId === 'ai') {
       roomId = `ai_${client.id}`;
     }
-
     if (userId && !(await this.chatService.canJoinRoom(userId, roomId))) {
       client.emit('room_error', { message: 'Odaya katılma izniniz yok' });
       return;
     }
-
     const currentRoom = this.userRooms.get(client.id);
     if (currentRoom === roomId) {
       client.emit('joined_room', {
@@ -87,51 +68,41 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       });
       return;
     }
-
     if (currentRoom) {
       await client.leave(currentRoom);
       client.to(currentRoom).emit('peer_left', { socketId: client.id });
       this.userRooms.delete(client.id);
     }
-
     if (!roomId.startsWith('ai_') && this.getRoomSize(roomId) >= ChatGateway.MAX_ROOM_SIZE) {
       client.emit('room_full', { roomId });
       return;
     }
-
     await client.join(roomId);
     this.userRooms.set(client.id, roomId);
-
     const members = this.getRoomSize(roomId);
     client.emit('joined_room', { roomId, members });
     client.to(roomId).emit('peer_joined', { socketId: client.id, members });
     this.logger.debug(`Client ${client.id} joined room ${roomId}`);
   }
-
   @SubscribeMessage('sendMessage')
   async handleSendMessage(@MessageBody() payload: MessagePayload, @ConnectedSocket() client: Socket) {
     const roomId = this.userRooms.get(client.id);
-
     if (!roomId || roomId !== payload?.roomId) {
       client.emit('room_error', { message: 'Önce odaya katılmalısın.' });
       return;
     }
-
     const message = payload?.message?.trim();
     if (!message) {
       client.emit('room_error', { message: 'Mesaj boş olamaz.' });
       return;
     }
-
     const outgoingMessage = {
       roomId,
       socketId: client.id,
       message,
       timestamp: new Date().toISOString(),
     };
-
     this.server.to(roomId).emit('newMessage', outgoingMessage);
-
     if (roomId.startsWith('ai_')) {
       try {
         const aiResponseText = await this.geminiService.generateResponse(message);
@@ -147,7 +118,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       }
     }
   }
-
   private getRoomSize(roomId: string): number {
     const room = this.server?.sockets.adapter.rooms.get(roomId);
     return room?.size ?? 0;

@@ -4,11 +4,9 @@ import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { UserDto } from '../users/dto/user.dto';
 import { successResponse, errorResponse } from '../common/utils/response';
-
 @Controller('auth')
 export class AuthController {
   constructor(private authService: AuthService) {}
-
   @Post('register')
   async register(@Res() res: Response, @Body() dto: UserDto) {
     try {
@@ -19,7 +17,6 @@ export class AuthController {
       return errorResponse(res, error.message || 'Kayıt başarısız', HttpStatus.BAD_REQUEST);
     }
   }
-
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('login')
@@ -35,13 +32,11 @@ export class AuthController {
       return errorResponse(res, error.message || 'Giriş başarısız', HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
-
   @Post('refresh')
   async refresh(@Res() res: Response, @Body('refresh_token') refreshToken: string) {
     if (!refreshToken) {
       return errorResponse(res, 'Refresh token gerekli', HttpStatus.BAD_REQUEST);
     }
-
     try {
       const tokens = await this.authService.refreshToken(refreshToken);
       return successResponse(res, tokens, 'Token yenilendi');

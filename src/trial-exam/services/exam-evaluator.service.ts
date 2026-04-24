@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { ExamResult, QuestionResult } from '../interfaces/exam-result.interface';
-
 @Injectable()
 export class ExamEvaluatorService {
   evaluate(questions: any[], userAnswers: { [questionId: string]: string }): ExamResult {
@@ -8,11 +7,9 @@ export class ExamEvaluatorService {
     let incorrectCount = 0;
     let emptyCount = 0;
     const details: QuestionResult[] = [];
-
     questions.forEach(q => {
       const userAnswer = userAnswers[q.id];
       const correctAnswer = q.correctAnswer || '';
-      
       if (!userAnswer) {
         emptyCount++;
         details.push({ questionId: q.id, status: 'EMPTY', correctAnswer });
@@ -24,7 +21,6 @@ export class ExamEvaluatorService {
         details.push({ questionId: q.id, status: 'INCORRECT', userAnswer, correctAnswer });
       }
     });
-
     return {
       totalQuestions: questions.length,
       correctCount,

@@ -1,7 +1,6 @@
 import { Question } from '../model/question.model';
 import { MathQuestion } from '../../math-questions/entities/math-question.entity';
 import { KpssLesson } from '../../common/constants/kpss-lessons';
-
 export class QuestionMapper {
   static toViewModel(mq: MathQuestion): any {
     return {
@@ -15,7 +14,6 @@ export class QuestionMapper {
       isOriginal: true
     };
   }
-
   static getLessonByNumber(lesson: KpssLesson, questionNumber: number): KpssLesson {
     if (lesson === KpssLesson.GenelYetenek) {
       return questionNumber <= 30 ? KpssLesson.Turkce : KpssLesson.Matematik;

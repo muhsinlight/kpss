@@ -1,9 +1,7 @@
 import { IsString, MinLength, IsOptional, Matches } from 'class-validator';
-
 export class UserDto {
   @IsString()
   username!: string;
-
   @IsString()
   @MinLength(8, { message: 'Şifre en az 8 karakter olmalıdır.' })
   @Matches(/((?=.*\d)|(?=.*\W+))(?![.\n])(?=.*[A-Z])(?=.*[a-z]).*$/, {
@@ -11,12 +9,10 @@ export class UserDto {
   })
   @IsString()
   password!: string;
-
   @IsString()
   @IsOptional()
   role?: string;
-
   @IsString()
   @IsOptional()
   childCode?: string;
-}
+}

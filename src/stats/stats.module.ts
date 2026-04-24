@@ -7,7 +7,6 @@ import { StudyDuration } from './study-duration.entity';
 import { TopicPerformance } from './topic-performance.entity';
 import { User } from '../users/user.entity';
 import { GamificationModule } from '../gamification/gamification.module';
-
 @Module({
   imports: [TypeOrmModule.forFeature([ExamResult, StudyDuration, User, TopicPerformance]), GamificationModule],
   controllers: [StatsController],

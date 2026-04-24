@@ -1,5 +1,4 @@
 import { KpssLesson } from './kpss-lessons';
-
 export const KPSS_TOPICS: Partial<Record<KpssLesson, string[]>> = {
   [KpssLesson.Turkce]: [
     'Sözcükte Anlam',

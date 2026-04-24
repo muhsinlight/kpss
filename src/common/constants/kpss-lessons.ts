@@ -9,7 +9,6 @@ export enum KpssLesson {
   GuncelBilgiler = 'GUNCEL_BILGILER',
   GenelKultur = 'GENEL_KULTUR',
 }
-
 export const KPSS_LESSON_DETAILS: Record<
   KpssLesson,
   { displayName: string; questionCount: number; partOf?: KpssLesson }

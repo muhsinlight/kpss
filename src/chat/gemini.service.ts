@@ -4,40 +4,27 @@ import { ConfigService } from '@nestjs/config';
 import { WINSTON_MODULE_PROVIDER } from 'nest-winston';
 import { Logger } from 'winston';
 import { MathQuestionsService } from '../math-questions/math-questions.service';
-
-export interface GeminiResponse {
-  text: string;
-  model: string;
-}
-
+import { GeminiResponse } from './interfaces/chat.interface';
 @Injectable()
 export class GeminiService {
   private genAI?: GoogleGenerativeAI;
   private model?: any;
   private readonly modelName = 'gemini-3.1-flash-lite-preview';
-
   private readonly SYSTEM_PROMPT = `
 Sen bir KPSS (Kamu Personeli Seçme Sınavı) soru çözüm asistanısın. Görevin, soruları tamamen düz metin kullanarak açıklamaktır.
-
 YASAKLAR (ASLA KULLANMA):
 1. Markdown işaretleri: ** (kalın), * (eğik), ### (başlık), [ ] (link) gibi hiçbir işareti kullanma.
 2. Özel karakterler: Yanıtında yıldız (*), kare (#) veya alt tire (_) gibi Markdown tetikleyici karakterler bulunmasın.
-
 KURALLAR:
 1. Sadece düz metin kullan. Vurgu yapmak istiyorsan kelimeleri BÜYÜK HARFLE yazabilirsin.
 2. Bölümler arasına sadece boş bir satır veya "----------" (tirelerden oluşan bir çizgi) koy.
 3. Şıkları ve açıklamaları liste formatında değil, düz paragraflar veya basit satır başları ile anlat.
 4. Cevabı net bir şekilde "Doğru Cevap: ..." şeklinde belirt.
-
 Yanıt Akışı:
 [GENEL AÇIKLAMA VE DOĞRU CEVAP]
-
 ----------
-
 [DİĞER ŞIKLARIN NEDEN YANLIŞ OLDUĞU]
-
 ----------
-
 [KISA BİR NOT]
 `;
   constructor(
@@ -57,7 +44,6 @@ Yanıt Akışı:
       this.logger.warn('GEMINI_API_KEY is not defined in environment variables.');
     }
   }
-
   async generateResponse(prompt: string): Promise<GeminiResponse> {
     if (!this.genAI || !this.model) {
       return {
@@ -65,11 +51,9 @@ Yanıt Akışı:
         model: 'none',
       };
     }
-
     try {
       const result = await this.model.generateContent(prompt);
       const response = await result.response;
-
       return {
         text: response.text(),
         model: this.modelName,
@@ -82,18 +66,14 @@ Yanıt Akışı:
       };
     }
   }
-
-
   async generateQuestion(topic: string): Promise<any> {
     if (!this.genAI || !this.model) {
       throw new InternalServerErrorException('Gemini not initialized');
     }
-
     let mathContext = '';
     const isMathTopic = ['matematik', 'geometri', 'sayılar', 'problem', 'denklem', 'fonksiyon', 'küme', 'olasılık'].some(kw => 
       topic.toLowerCase().includes(kw)
     );
-
     if (isMathTopic) {
       try {
         const mathQuestions = await this.mathQuestionsService.findAll();
@@ -102,17 +82,14 @@ Yanıt Akışı:
           .slice(0, 3)
           .map(q => `Soru: ${q.questionText}\nŞıklar: ${JSON.stringify(q.options)}`)
           .join('\n\n');
-        
         mathContext = `\nİşte veritabanından bazı örnek matematik soruları (LaTeX formatında):\n${samples}\n\nÖNEMLİ: Eğer matematiksel ifadeler kullanacaksan (kesir, kök, üs vb.), bunları mutlaka KaTeX uyumlu LaTeX formatında yaz (Örn: \\\\frac{a}{b}, \\\\sqrt{x}, x^2).`;
       } catch (err) {
         this.logger.warn('Could not fetch math questions for context', err);
       }
     }
-
     const prompt = `
       Sen bir soru hazırlama uzmanısın. KPSS (Kamu Personeli Seçme Sınavı) formatında, "${topic}" konusu ile ilgili 5 şıklı çoktan seçmeli bir soru üret.
       ${mathContext}
-
       Kurallar:
       1. Soru kökü net, anlaşılır ve akademik olsun.
       2. 5 adet şık olsun (A, B, C, D, E).
@@ -120,7 +97,6 @@ Yanıt Akışı:
       4. Diğer 4 şık (çeldiriciler) mantıklı görünümlü ama yanlış olsun. Asla konu dışı saçma şıklar yazma.
       5. Eğer matematik sorusu ise, formülleri ve işlemleri KaTeX formatında (çift ters eğik çizgi kullanarak: \\\\frac gibi) yaz.
       6. Cevabı JSON formatında ver. Başka hiçbir açıklama yazma.
-
       İstenen JSON Formatı:
       {
         "question": "Soru metni buraya",
@@ -129,12 +105,10 @@ Yanıt Akışı:
         "explanation": "Neden bu cevabın doğru olduğuna dair kısa bir açıklama"
       }
     `;
-
     try {
       const result = await this.model.generateContent(prompt);
       const response = await result.response;
       const text = response.text();
-
       const jsonString = text
         .replace(/```json/g, '')
         .replace(/```/g, '')
@@ -145,17 +119,14 @@ Yanıt Akışı:
       throw new InternalServerErrorException('Soru üretimi başarısız oldu.');
     }
   }
-
   async generateStudyNote(topicName: string, relatedQuestions: string[] = []): Promise<string> {
     if (!this.genAI || !this.model) {
       throw new InternalServerErrorException('Gemini not initialized');
     }
-
     const questionsContext =
       relatedQuestions.length > 0
         ? `\nBu konuyla ilgili gerçek sınav sorularından örnekler:\n${relatedQuestions.join('\n---\n')}\n`
         : '';
-
     const prompt = `
       Sen profesyonel bir KPSS (Kamu Personeli Seçme Sınavı) eğitmenisin.
       "${topicName}" konusu hakkında, KPSS müfredatına %100 uygun, akademik ama anlaşılır bir konu özeti hazırla.
@@ -167,10 +138,8 @@ Yanıt Akışı:
       4. Uzunluk yaklaşık 150-200 kelime olsun (kısa ve öz tut).
       5. Eğer yukarıda örnek sorular verilmişse, o sorulardaki bilgileri mutlaka nota dahil et.
       6. Önemli terimleri **kalın** yap (Markdown formatında), tırnak işareti kullanma. Hiçbir şekilde " " tırnak işaretleri kullanma, sadece düz metin ve **bold** vurgu.
-
       Önemli: Direkt konuya gir, hiçbir giriş cümlesi kullanma (örneğin "Bu konuda şunlar bilinmelidir" gibi). Hemen içeriğe başla.
     `;
-
     try {
       const result = await this.model.generateContent(prompt);
       const response = await result.response;
@@ -180,26 +149,21 @@ Yanıt Akışı:
       throw new InternalServerErrorException('Konu notu üretimi başarısız oldu.');
     }
   }
-
   async verifyNote(topicName: string, noteContent: string): Promise<{ isVerified: boolean; feedback?: string }> {
     if (!this.genAI || !this.model) {
       throw new InternalServerErrorException('Gemini not initialized');
     }
-
     const prompt = `
       Sana bir KPSS konu özeti vereceğim. Bu özeti akademik doğruluk, KPSS müfredatına uygunluk ve bilgi hataları açısından incele.
-
       KONU: ${topicName}
       NOT İÇERİĞİ:
       ${noteContent}
-
       Format: Sadece JSON döndür.
       {
         "isVerified": true/false,
         "feedback": "Eğer hata varsa buraya yaz, yoksa boş bırak"
       }
     `;
-
     try {
       const result = await this.model.generateContent(prompt);
       const response = await result.response;
@@ -213,18 +177,15 @@ Yanıt Akışı:
       return { isVerified: false, feedback: 'Doğrulama sırasında teknik bir hata oluştu.' };
     }
   }
-
   async recognizeImage(imageData: Buffer, mimeType: string): Promise<string> {
     if (!this.genAI) {
       throw new Error('Gemini API is not configured.');
     }
-
     const ocrModel = this.genAI.getGenerativeModel({
       model: this.modelName,
       systemInstruction:
         'Sen bir OCR asistanısın. Görevin, verilen görseldeki tüm metni en doğru şekilde dijital metne çevirmektir. Sadece okunan metni döndür, başka açıklama yazma.',
     });
-
     const prompt = 'Lütfen bu görseldeki tüm metni en hassas şekilde çıkar ve sadece çıkarılan metni ver.';
     const imagePart = {
       inlineData: {
@@ -232,9 +193,8 @@ Yanıt Akışı:
         mimeType,
       },
     };
-
     const result = await ocrModel.generateContent([prompt, imagePart]);
     const response = await result.response;
     return response.text().replace(/```(txt|text)?/g, '').replace(/```/g, '').trim();
   }
-}
+}

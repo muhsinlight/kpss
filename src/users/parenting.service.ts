@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './user.entity';
 import { StudyDuration } from '../stats/study-duration.entity';
-
 @Injectable()
 export class ParentingService {
   constructor(
@@ -12,24 +11,19 @@ export class ParentingService {
     @InjectRepository(StudyDuration)
     private studyRepo: Repository<StudyDuration>
   ) {}
-
   async linkChild(parentId: string, childCode: string) {
     const child = await this.userRepo.findOne({ where: { childCode } });
     if (!child) {
       throw new NotFoundException('Bu koda sahip bir öğrenci bulunamadı.');
     }
-
     if (child.parentId) {
       throw new BadRequestException('Bu öğrenci zaten başka bir ebeveyne bağlı.');
     }
-
     child.parentId = parentId;
     return this.userRepo.save(child);
   }
-
   async getChildren(parentId: string) {
     const children = await this.userRepo.find({ where: { parentId } });
-    
     const childrenData = await Promise.all(children.map(async (child) => {
       const today = new Date().toISOString().split('T')[0];
       const studyToday = await this.studyRepo.findOne({
@@ -38,17 +32,15 @@ export class ParentingService {
           date: today
         }
       });
-
       return {
         id: child.id,
         username: child.username,
         level: child.level,
         xp: child.xp,
         studyTimeTodaySeconds: studyToday?.durationSeconds || 0,
-        isUsingApp: !!studyToday && studyToday.updatedAt > new Date(Date.now() - 30 * 60 * 1000) // Active in last 30 mins
+        isUsingApp: !!studyToday && studyToday.updatedAt > new Date(Date.now() - 30 * 60 * 1000) 
       };
     }));
-
     return childrenData;
   }
 }

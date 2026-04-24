@@ -1,5 +1,4 @@
 import jwt, { SignOptions, Secret } from 'jsonwebtoken';
-
 export function generateToken(
   payload: any,
   secret: Secret = process.env.JWT_SECRET || 'secret',

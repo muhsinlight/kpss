@@ -7,15 +7,11 @@ import { IGoalHandler } from './handlers/goal-handler.interface';
 import { QuestionGoalHandler } from './handlers/question-goal.handler';
 import { StudyGoalHandler } from './handlers/study-goal.handler';
 import { XpSystem } from './xp-system';
-
 @Injectable()
 export class GamificationService implements OnModuleInit {
   private handlers: Record<string, IGoalHandler> = {};
-  // NOT: Leaderboard cache yalnızca tek instance'da tutarlıdır.
-  // Çoklu instance (scale-out) gerekirse Redis cache'e geçilmeli.
   private leaderboardCache: any = null;
   private lastCacheUpdate: number = 0;
-
   constructor(
     @InjectRepository(DailyGoal)
     private goalRepo: Repository<DailyGoal>,
@@ -25,16 +21,13 @@ export class GamificationService implements OnModuleInit {
     private studyHandler: StudyGoalHandler,
     private questionHandler: QuestionGoalHandler
   ) {}
-
   onModuleInit() {
     this.handlers[GoalType.STUDY_DURATION] = this.studyHandler;
     this.handlers[GoalType.SOLVE_QUESTION] = this.questionHandler;
   }
-
   async addXp(user: User, earnedXp: number) {
     const result = this.xpSystem.awardXp(user, earnedXp);
     await this.userRepo.save(user);
-
     return {
       leveledUp: result.levelUp,
       newLevel: user.level,
@@ -43,17 +36,14 @@ export class GamificationService implements OnModuleInit {
       reward: result.rewardPoints,
     };
   }
-
   async getDailyGoals(user: User) {
     const today = new Date().toISOString().split('T')[0];
     let goals = await this.goalRepo.find({ where: { user: { id: user.id }, date: today } });
-
     if (goals.length === 0) {
       goals = await this.createDailyGoals(user, today);
     }
     return goals;
   }
-
   private async createDailyGoals(user: User, date: string): Promise<DailyGoal[]> {
     const goalsData = [
       {
@@ -78,9 +68,7 @@ export class GamificationService implements OnModuleInit {
         pointReward: 50,
       },
     ];
-
     const createdGoals: DailyGoal[] = [];
-
     for (const g of goalsData) {
       const goal = this.goalRepo.create({
         user,
@@ -89,10 +77,8 @@ export class GamificationService implements OnModuleInit {
       });
       createdGoals.push(await this.goalRepo.save(goal));
     }
-
     return createdGoals;
   }
-
   async updateProgress(user: User, type: GoalType, amount: number) {
     const today = new Date().toISOString().split('T')[0];
     const goals = await this.goalRepo.find({
@@ -103,22 +89,17 @@ export class GamificationService implements OnModuleInit {
         isCompleted: false,
       },
     });
-
     const handler = this.handlers[type];
     if (!handler) {
       return [];
     }
-
     const results = [];
-
     for (const goal of goals) {
       const processResult = await handler.handleProgress(goal, user.level, amount);
-
       if (processResult.isCompleted) {
         const xpInfo = await this.addXp(user, goal.xpReward);
         user.rewardPoints += goal.pointReward;
         await this.userRepo.save(user);
-
         results.push({
           goalId: goal.id,
           description: goal.description,
@@ -129,21 +110,16 @@ export class GamificationService implements OnModuleInit {
           },
         });
       }
-
       await this.goalRepo.save(goal);
     }
-
     return results;
   }
-
   async getLeaderboard() {
     const CACHE_TTL = 60 * 1000;
     const now = Date.now();
-
     if (this.leaderboardCache && now - this.lastCacheUpdate < CACHE_TTL) {
       return this.leaderboardCache;
     }
-
     const leaderboard = await this.userRepo.find({
       select: ['id', 'username', 'level', 'xp'],
       order: {
@@ -152,10 +128,8 @@ export class GamificationService implements OnModuleInit {
       },
       take: 20,
     });
-
     this.leaderboardCache = leaderboard;
     this.lastCacheUpdate = now;
-
     return leaderboard;
   }
 }

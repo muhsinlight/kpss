@@ -5,29 +5,24 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CreateTrialExamDto, SubmitExamDto, ImportJsonExamDto } from './dto/create-trial-exam.dto';
 import { TrialExam } from './model/trial-exam.model';
 import { ExamResult } from './interfaces/exam-result.interface';
-
 @Controller('trial-exams')
 export class TrialExamController {
   constructor(
     private readonly trialExamService: TrialExamService,
     private readonly auditService: AuditService,
   ) {}
-
   @Post()
   create(@Body() createTrialExamDto: CreateTrialExamDto): Promise<TrialExam> {
     return this.trialExamService.createTrialExam(createTrialExamDto.name);
   }
-
   @Get('quick')
   getQuick(): Promise<any> {
     return this.trialExamService.getQuickExam();
   }
-
   @Get(':id')
   get(@Param('id', ParseIntPipe) id: number): Promise<TrialExam> {
     return this.trialExamService.getExam(id);
   }
-
   @UseGuards(JwtAuthGuard)
   @Post(':id/evaluate')
   async evaluate(
@@ -36,18 +31,14 @@ export class TrialExamController {
     @Req() req: any,
   ): Promise<ExamResult> {
     const result = await this.trialExamService.evaluateExam(id, submitExamDto.answers, req.user);
-    
-    // Audit log
     await this.auditService.logAction('EXAM_SUBMISSION', req.user?.sub?.toString(), {
       examId: id,
       score: result.score,
       correctCount: result.correctCount,
       incorrectCount: result.incorrectCount,
     });
-    
     return result;
   }
-
   @UseGuards(JwtAuthGuard)
   @Post('import-from-json')
   async importFromJson(
@@ -60,14 +51,12 @@ export class TrialExamController {
       importDto.year || '',
       importDto.questions
     );
-
     await this.auditService.logAction('EXAM_IMPORT', req.user?.sub?.toString(), {
       examId: exam.id,
       name: exam.name,
       lesson: importDto.lesson,
       questionCount: exam.questions.length,
     });
-
     return exam;
   }
 }

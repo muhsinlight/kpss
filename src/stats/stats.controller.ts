@@ -3,12 +3,10 @@ import { Response } from 'express';
 import { StatsService } from './stats.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { successResponse, errorResponse } from '../common/utils/response';
-
 @Controller('stats')
 @UseGuards(JwtAuthGuard)
 export class StatsController {
   constructor(private readonly statsService: StatsService) {}
-
   @Post('add')
   async addResult(
     @Res() res: Response,
@@ -31,13 +29,11 @@ export class StatsController {
           empty: body.empty,
         });
       }
-
       return successResponse(res, result, 'İstatistik başarıyla eklendi');
     } catch (error: any) {
       return errorResponse(res, error.message || 'İstatistik eklenirken hata oluştu');
     }
   }
-
   @Get('my-stats')
   async getMyStats(@Res() res: Response, @Request() req: any) {
     try {
@@ -48,7 +44,6 @@ export class StatsController {
       return errorResponse(res, error.message || 'İstatistikler alınırken hata oluştu');
     }
   }
-
   @Post('study-time')
   async addStudyTime(@Res() res: Response, @Request() req: any, @Body('seconds') seconds: number) {
     try {

@@ -8,7 +8,6 @@ import { TopicPerformance } from './topic-performance.entity';
 import { KpssLesson } from '../common/constants/kpss-lessons';
 import { GamificationService } from '../gamification/gamification.service';
 import { GoalType } from '../gamification/daily-goal.entity';
-
 @Injectable()
 export class StatsService {
   constructor(
@@ -22,8 +21,6 @@ export class StatsService {
     private topicRepo: Repository<TopicPerformance>,
     private readonly gamificationService: GamificationService
   ) {}
-
-
   async addResult(
     user: User,
     lessonName: string,
@@ -41,12 +38,9 @@ export class StatsService {
       topicName,
     });
     await this.repo.save(result);
-
     const earnedXp = correct * 10;
     const levelInfo = await this.gamificationService.addXp(user, earnedXp);
-
     const questUpdates = await this.gamificationService.updateProgress(user, GoalType.SOLVE_QUESTION, correct);
-
     return {
       ...result,
       gamification: {
@@ -56,7 +50,6 @@ export class StatsService {
       },
     };
   }
-
   async getUserStats(userId: string) {
     const stats = await this.repo
       .createQueryBuilder('result')
@@ -67,9 +60,7 @@ export class StatsService {
       .where('result.userId = :userId', { userId })
       .groupBy('result.lessonName')
       .getRawMany();
-
     const user = await this.userRepo.findOne({ where: { id: userId } });
-
     return {
       stats,
       userLevel: {
@@ -81,7 +72,6 @@ export class StatsService {
       topicAnalysis: await this.getWeakTopics(userId),
     };
   }
-
   async updateTopicPerformance(
     user: any,
     lesson: KpssLesson,
@@ -89,7 +79,6 @@ export class StatsService {
     result: { correct: number; incorrect: number; empty: number }
   ) {
     const userId = user.id || user.userId || user.sub;
-    
     let performance = await this.topicRepo.findOne({
       where: {
         user: { id: userId },
@@ -97,10 +86,9 @@ export class StatsService {
         topicName: topic,
       },
     });
-
     if (!performance) {
       performance = this.topicRepo.create({
-        user: { id: userId } as any,
+        user: { id: userId },
         lessonName: lesson,
         topicName: topic,
         correctCount: 0,
@@ -108,17 +96,13 @@ export class StatsService {
         emptyCount: 0,
       });
     }
-
     performance.correctCount += result.correct;
     performance.incorrectCount += result.incorrect;
     performance.emptyCount += result.empty;
-
     const total = performance.correctCount + performance.incorrectCount + performance.emptyCount;
     performance.successRate = total > 0 ? (performance.correctCount / total) * 100 : 0;
-
     await this.topicRepo.save(performance);
   }
-
   async getWeakTopics(userId: string) {
     return this.topicRepo.find({
       where: { user: { id: userId } },
@@ -126,7 +110,6 @@ export class StatsService {
       take: 5,
     });
   }
-
   async addStudyTime(user: User, seconds: number) {
     const today = new Date().toISOString().split('T')[0];
     let entry = await this.studyRepo.findOne({
@@ -135,7 +118,6 @@ export class StatsService {
         date: today,
       },
     });
-
     if (!entry) {
       entry = this.studyRepo.create({
         user,
@@ -143,20 +125,14 @@ export class StatsService {
         durationSeconds: 0,
       });
     }
-
     entry.durationSeconds += seconds;
     await this.studyRepo.save(entry);
-
     const minutes = Math.floor(seconds / 60);
-
     const earnedXp = minutes;
     const levelInfo = await this.gamificationService.addXp(user, earnedXp);
-
     const questUpdates = await this.gamificationService.updateProgress(user, GoalType.STUDY_DURATION, minutes);
-
     const LIMIT_SECONDS = 12 * 60 * 60;
     const warning = entry.durationSeconds >= LIMIT_SECONDS;
-
     return {
       date: today,
       totalSeconds: entry.durationSeconds,

@@ -1,22 +1,9 @@
 import { Injectable } from '@nestjs/common';
-
-export interface PomodoroConfig {
-  studyMinutes: number;
-  breakMinutes: number;
-  cycleMinutes: number;
-}
-
-export interface PomodoroPhase {
-  phase: 'study' | 'break';
-  durationMinutes: number;
-  order: number;
-}
-
+import { PomodoroConfig, PomodoroPhase } from './interfaces/pomodoro.interface';
 @Injectable()
 export class PomodoroService {
   private readonly studyMinutes = 30;
   private readonly breakMinutes = 5;
-
   getConfig(): PomodoroConfig {
     return {
       studyMinutes: this.studyMinutes,
@@ -24,18 +11,15 @@ export class PomodoroService {
       cycleMinutes: this.studyMinutes + this.breakMinutes,
     };
   }
-
   getPhases(cycleCount = 4): PomodoroPhase[] {
     const count = Number.isFinite(cycleCount) && cycleCount > 0 ? cycleCount : 4;
     const phases: PomodoroPhase[] = [];
-
     for (let i = 0; i < count; i += 1) {
       phases.push({
         phase: 'study',
         durationMinutes: this.studyMinutes,
         order: phases.length + 1,
       });
-
       if (i !== count - 1) {
         phases.push({
           phase: 'break',
@@ -44,7 +28,6 @@ export class PomodoroService {
         });
       }
     }
-
     return phases;
   }
 }

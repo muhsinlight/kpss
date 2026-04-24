@@ -6,7 +6,6 @@ import { Option } from '../model/option.model';
 import { TrialExam } from '../model/trial-exam.model';
 import { KpssLesson } from '../../common/constants/kpss-lessons';
 import { QuestionMapper } from '../utils/question.mapper';
-
 @Injectable()
 export class ExamImporterService {
   constructor(
@@ -15,7 +14,6 @@ export class ExamImporterService {
     @InjectRepository(Option)
     private readonly optionRepository: Repository<Option>
   ) {}
-
   async importFromJson(
     exam: TrialExam, 
     lesson: KpssLesson, 
@@ -24,14 +22,10 @@ export class ExamImporterService {
   ): Promise<void> {
     for (const q of questionsData) {
       const questionNumber = parseInt(q.number);
-      
-      // Skip math questions if they are already in the specialized table (handled elsewhere)
       if (lesson === KpssLesson.GenelYetenek && questionNumber > 30) {
         continue;
       }
-
       const questionLesson = QuestionMapper.getLessonByNumber(lesson, questionNumber);
-
       const newQuestion = this.questionRepository.create({
         content: q.text,
         correctAnswer: q.correctAnswer,
@@ -42,9 +36,7 @@ export class ExamImporterService {
         trialExam: exam,
         options: []
       });
-
       const savedQuestion = await this.questionRepository.save(newQuestion);
-
       if (q.options && typeof q.options === 'object') {
         const optionLabels = ['a', 'b', 'c', 'd', 'e'];
         const optionsToCreate = optionLabels
@@ -54,7 +46,6 @@ export class ExamImporterService {
             content: q.options[label] || q.options[label.toUpperCase()],
             question: savedQuestion
           }));
-        
         await this.optionRepository.save(optionsToCreate);
       }
     }
