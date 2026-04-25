@@ -20,6 +20,9 @@ export class Question {
   isOriginal!: boolean;
   @Column({ nullable: true })
   year?: string;
+
+  @Column({ type: 'text', nullable: true })
+  aiSolution?: string;
   @ManyToOne(() => TrialExam, trialExam => trialExam.questions, { onDelete: 'CASCADE', nullable: true })
   trialExam?: TrialExam;
 }

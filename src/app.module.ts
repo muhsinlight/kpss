@@ -21,6 +21,8 @@ import { ProfileModule } from './profile/profile.module';
 import { MathQuestionsModule } from './math-questions/math-questions.module';
 import { FriendsModule } from './friends/friends.module';
 import { StudyRoomsModule } from './study-rooms/study-rooms.module';
+import { AiSolverModule } from './ai-solver/ai-solver.module';
+
 @Module({
   imports: [
     WinstonModule.forRoot({
@@ -54,6 +56,7 @@ import { StudyRoomsModule } from './study-rooms/study-rooms.module';
     MathQuestionsModule,
     FriendsModule,
     StudyRoomsModule,
+    AiSolverModule,
     ThrottlerModule.forRoot([
       {
         ttl: 60000,

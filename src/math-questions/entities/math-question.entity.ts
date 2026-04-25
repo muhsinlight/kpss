@@ -15,4 +15,7 @@ export class MathQuestion {
   category!: string;
   @Column({ nullable: true })
   correctAnswer!: string;
+
+  @Column({ type: 'text', nullable: true })
+  aiSolution?: string;
 }
