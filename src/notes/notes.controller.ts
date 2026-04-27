@@ -14,11 +14,33 @@ import { Response } from 'express';
 import { NotesService } from './notes.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { successResponse, errorResponse } from '../common/utils/response';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { UseInterceptors, UploadedFile } from '@nestjs/common';
 
 @Controller('notes')
 @UseGuards(JwtAuthGuard)
 export class NotesController {
   constructor(private readonly notesService: NotesService) {}
+
+  @Post('voice')
+  @UseInterceptors(FileInterceptor('audio'))
+  async uploadVoiceNote(
+    @Req() req: any,
+    @Res() res: Response,
+    @UploadedFile() file: Express.Multer.File,
+    @Body('title') title: string,
+    @Body('folderId') folderId?: string,
+  ) {
+    try {
+      if (!file) {
+        return errorResponse(res, 'Ses dosyası yüklenmedi');
+      }
+      const note = await this.notesService.createVoiceNote(req.user, file, title || `Sesli Not ${new Date().toLocaleString()}`, folderId);
+      return successResponse(res, note, 'Sesli not başarıyla kaydedildi', HttpStatus.CREATED);
+    } catch (error: any) {
+      return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
 
   @Post('folders')
   async createFolder(@Req() req: any, @Res() res: Response, @Body('name') name: string, @Body('parentId') parentId?: string) {

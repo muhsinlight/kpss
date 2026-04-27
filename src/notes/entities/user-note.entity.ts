@@ -13,6 +13,12 @@ export class UserNote {
   @Column({ type: 'text' })
   content!: string;
 
+  @Column({ type: 'enum', enum: ['text', 'voice'], default: 'text' })
+  noteType!: 'text' | 'voice';
+
+  @Column({ nullable: true })
+  audioUrl!: string;
+
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
   user!: User;
 

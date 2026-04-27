@@ -4,6 +4,7 @@ import { Repository, IsNull } from 'typeorm';
 import { NoteFolder } from './entities/folder.entity';
 import { UserNote } from './entities/user-note.entity';
 import { User } from '../users/user.entity';
+import { R2StorageService } from '../storage/r2-storage.service';
 
 @Injectable()
 export class NotesService {
@@ -11,8 +12,35 @@ export class NotesService {
     @InjectRepository(NoteFolder)
     private folderRepo: Repository<NoteFolder>,
     @InjectRepository(UserNote)
-    private noteRepo: Repository<UserNote>
+    private noteRepo: Repository<UserNote>,
+    private r2Storage: R2StorageService
   ) {}
+
+  async createVoiceNote(user: User, file: { buffer: Buffer, mimetype: string }, title: string, folderId?: string) {
+    // Sesler klasörünü bul veya oluştur
+    let folder = folderId ? await this.folderRepo.findOne({ where: { id: folderId, user: { id: user.id } } }) : null;
+    
+    if (!folder && !folderId) {
+      folder = await this.folderRepo.findOne({ where: { name: 'Sesler', user: { id: user.id } } });
+      if (!folder) {
+        folder = await this.createFolder(user, 'Sesler');
+      }
+    }
+
+    const fileName = `voice-notes/${user.id}/${Date.now()}-${title.replace(/\s+/g, '_')}.webm`;
+    const audioUrl = await this.r2Storage.uploadFile(file.buffer, fileName, file.mimetype);
+
+    const note = this.noteRepo.create({
+      title,
+      content: 'Sesli Not',
+      noteType: 'voice',
+      audioUrl,
+      user,
+      folder: folder || undefined
+    });
+
+    return this.noteRepo.save(note);
+  }
 
   async createFolder(user: User, name: string, parentId?: string) {
     const folder = this.folderRepo.create({
