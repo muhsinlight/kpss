@@ -5,6 +5,7 @@ import { WINSTON_MODULE_PROVIDER } from 'nest-winston';
 import { Logger } from 'winston';
 import { MathQuestionsService } from '../math-questions/math-questions.service';
 import { GeminiResponse } from './interfaces/chat.interface';
+
 @Injectable()
 export class GeminiService {
   private genAI?: GoogleGenerativeAI;
@@ -27,10 +28,11 @@ Yanıt Akışı:
 ----------
 [KISA BİR NOT]
 `;
+
   constructor(
     private configService: ConfigService,
     private readonly mathQuestionsService: MathQuestionsService,
-    @Inject(WINSTON_MODULE_PROVIDER) private readonly logger: Logger
+    @Inject(WINSTON_MODULE_PROVIDER) private readonly logger: Logger,
   ) {
     const apiKey = this.configService.get<string>('GEMINI_API_KEY');
     if (apiKey) {
@@ -44,6 +46,7 @@ Yanıt Akışı:
       this.logger.warn('GEMINI_API_KEY is not defined in environment variables.');
     }
   }
+
   async generateResponse(prompt: string): Promise<GeminiResponse> {
     if (!this.genAI || !this.model) {
       return {
@@ -66,13 +69,14 @@ Yanıt Akışı:
       };
     }
   }
+
   async generateQuestion(topic: string): Promise<any> {
     if (!this.genAI || !this.model) {
       throw new InternalServerErrorException('Gemini not initialized');
     }
     let mathContext = '';
-    const isMathTopic = ['matematik', 'geometri', 'sayılar', 'problem', 'denklem', 'fonksiyon', 'küme', 'olasılık'].some(kw => 
-      topic.toLowerCase().includes(kw)
+    const isMathTopic = ['matematik', 'geometri', 'sayılar', 'problem', 'denklem', 'fonksiyon', 'küme', 'olasılık'].some((kw) =>
+      topic.toLowerCase().includes(kw),
     );
     if (isMathTopic) {
       try {
@@ -80,7 +84,7 @@ Yanıt Akışı:
         const samples = mathQuestions
           .sort(() => 0.5 - Math.random())
           .slice(0, 3)
-          .map(q => `Soru: ${q.questionText}\nŞıklar: ${JSON.stringify(q.options)}`)
+          .map((q) => `Soru: ${q.questionText}\nŞıklar: ${JSON.stringify(q.options)}`)
           .join('\n\n');
         mathContext = `\nİşte veritabanından bazı örnek matematik soruları (LaTeX formatında):\n${samples}\n\nÖNEMLİ: Eğer matematiksel ifadeler kullanacaksan (kesir, kök, üs vb.), bunları mutlaka KaTeX uyumlu LaTeX formatında yaz (Örn: \\\\frac{a}{b}, \\\\sqrt{x}, x^2).`;
       } catch (err) {
@@ -109,24 +113,20 @@ Yanıt Akışı:
       const result = await this.model.generateContent(prompt);
       const response = await result.response;
       const text = response.text();
-      const jsonString = text
-        .replace(/```json/g, '')
-        .replace(/```/g, '')
-        .trim();
+      const jsonString = text.replace(/```json/g, '').replace(/```/g, '').trim();
       return JSON.parse(jsonString);
     } catch (error: any) {
       this.logger.error('Soru üretilemedi:', error);
       throw new InternalServerErrorException('Soru üretimi başarısız oldu.');
     }
   }
+
   async generateStudyNote(topicName: string, relatedQuestions: string[] = []): Promise<string> {
     if (!this.genAI || !this.model) {
       throw new InternalServerErrorException('Gemini not initialized');
     }
     const questionsContext =
-      relatedQuestions.length > 0
-        ? `\nBu konuyla ilgili gerçek sınav sorularından örnekler:\n${relatedQuestions.join('\n---\n')}\n`
-        : '';
+      relatedQuestions.length > 0 ? `\nBu konuyla ilgili gerçek sınav sorularından örnekler:\n${relatedQuestions.join('\n---\n')}\n` : '';
     const prompt = `
       Sen profesyonel bir KPSS (Kamu Personeli Seçme Sınavı) eğitmenisin.
       "${topicName}" konusu hakkında, KPSS müfredatına %100 uygun, akademik ama anlaşılır bir konu özeti hazırla.
@@ -149,6 +149,7 @@ Yanıt Akışı:
       throw new InternalServerErrorException('Konu notu üretimi başarısız oldu.');
     }
   }
+
   async verifyNote(topicName: string, noteContent: string): Promise<{ isVerified: boolean; feedback?: string }> {
     if (!this.genAI || !this.model) {
       throw new InternalServerErrorException('Gemini not initialized');
@@ -167,16 +168,13 @@ Yanıt Akışı:
     try {
       const result = await this.model.generateContent(prompt);
       const response = await result.response;
-      const jsonString = response
-        .text()
-        .replace(/```json/g, '')
-        .replace(/```/g, '')
-        .trim();
+      const jsonString = response.text().replace(/```json/g, '').replace(/```/g, '').trim();
       return JSON.parse(jsonString);
     } catch (error) {
       return { isVerified: false, feedback: 'Doğrulama sırasında teknik bir hata oluştu.' };
     }
   }
+
   async recognizeImage(imageData: Buffer, mimeType: string): Promise<string> {
     if (!this.genAI) {
       throw new Error('Gemini API is not configured.');
@@ -197,4 +195,55 @@ Yanıt Akışı:
     const response = await result.response;
     return response.text().replace(/```(txt|text)?/g, '').replace(/```/g, '').trim();
   }
-}
+
+  async generateSimilarQuestions(imageData: Buffer, mimeType: string, userMessage?: string): Promise<any> {
+    if (!this.genAI || !this.model) {
+      throw new InternalServerErrorException('Gemini not initialized');
+    }
+
+    const prompt = `
+      Sana bir KPSS sorusu içeren bir görsel gönderiyorum. 
+      Kullanıcı notu: "${userMessage || 'Bu tarz soruları yapamıyorum, benzerlerini çözmek istiyorum.'}"
+
+      Görevin:
+      1. Görseldeki soruyu tanımla ve neyle ilgili olduğunu anla.
+      2. Bu soruyla aynı zorluk seviyesinde ve aynı konuda 3 adet benzer KPSS formatında soru üret.
+      3. Her soru için 5 şık (A, B, C, D, E) ve doğru cevabı belirt.
+      4. Soruların her biri için kısa bir çözüm/açıklama ekle.
+      5. Yanıtı mutlaka JSON formatında ver.
+
+      İstenen JSON Yapısı:
+      {
+        "originalQuestion": "Görselden anladığın orijinal soru metni",
+        "topic": "Sorunun konusu",
+        "similarQuestions": [
+          {
+            "question": "Soru metni",
+            "options": ["A şıkkı", "B şıkkı", "C şıkkı", "D şıkkı", "E şıkkı"],
+            "answer": "Doğru Şık (Örn: A)",
+            "solution": "Çözüm açıklaması"
+          },
+          ... (toplam 3 adet)
+        ]
+      }
+    `;
+
+    const imagePart = {
+      inlineData: {
+        data: imageData.toString('base64'),
+        mimeType,
+      },
+    };
+
+    try {
+      const result = await this.model.generateContent([prompt, imagePart]);
+      const response = await result.response;
+      const text = response.text();
+      const jsonString = text.replace(/```json/g, '').replace(/```/g, '').trim();
+      return JSON.parse(jsonString);
+    } catch (error: any) {
+      this.logger.error('Benzer sorular üretilemedi:', error);
+      throw new InternalServerErrorException('Benzer sorular üretimi başarısız oldu.');
+    }
+  }
+}

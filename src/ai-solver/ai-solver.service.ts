@@ -72,4 +72,8 @@ Kurallar:
     const response = await this.geminiService.generateResponse(prompt);
     return response.text;
   }
+
+  async smartPractice(image: Buffer, mimeType: string, userMessage?: string): Promise<any> {
+    return this.geminiService.generateSimilarQuestions(image, mimeType, userMessage);
+  }
 }
