@@ -24,6 +24,11 @@ export class WsJwtGuard implements CanActivate {
     }
   }
   private extractTokenFromHeader(client: Socket): string | undefined {
+    // Check auth object (standard for Socket.io)
+    const tokenFromAuth = client.handshake.auth?.token;
+    if (tokenFromAuth) return tokenFromAuth;
+
+    // Check headers as fallback
     const [type, token] = client.handshake.headers.authorization?.split(' ') ?? [];
     return type === 'Bearer' ? token : undefined;
   }

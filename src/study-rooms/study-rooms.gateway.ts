@@ -1,4 +1,5 @@
-import { Logger } from '@nestjs/common';
+import { Logger, Injectable } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import {
   ConnectedSocket,
   MessageBody,
@@ -22,6 +23,9 @@ import {
   VideoChangePayload,
   VideoSyncPayload,
   KickPayload,
+  VotePayload,
+  VoteActionPayload,
+  ShareRequestPayload,
 } from './interfaces/gateway.interfaces';
 import { RateLimiter } from './utils/rate-limiter';
 import { PayloadValidator } from './utils/payload-validator';
@@ -36,27 +40,54 @@ import { PayloadValidator } from './utils/payload-validator';
 export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Server;
-  constructor(private readonly studyRoomsService: StudyRoomsService) {}
+  constructor(
+    private readonly studyRoomsService: StudyRoomsService,
+    private readonly jwtService: JwtService,
+  ) {}
   private readonly logger = new Logger(StudyRoomsGateway.name);
   private readonly socketData = new Map<string, SocketContext>();
+  private readonly activeVotes = new Map<string, { question: string; options: string[]; results: number[]; votedUsers: Set<string> }>();
   private readonly rateLimiter = new RateLimiter();
   private static readonly RATE_LIMITS = {
     'room:message':  { max: 10, windowMs: 10_000 },
     'video:change':  { max: 3,  windowMs: 30_000 },
     'video:sync':    { max: 10, windowMs: 5_000 },
     'room:join':     { max: 5,  windowMs: 30_000 },
+    'room:vote':     { max: 2,  windowMs: 60_000 },
+    'room:shareReq': { max: 2,  windowMs: 60_000 },
   } as const;
-  handleConnection(client: Socket) {
-    const user = (client as any).user;
-    if (!user?.sub) {
+  async handleConnection(client: Socket) {
+    try {
+      const token = this.extractToken(client);
+      if (!token) {
+        throw new Error('Missing token');
+      }
+
+      const payload = await this.jwtService.verifyAsync(token, {
+        secret: process.env.JWT_SECRET || 'secret',
+      });
+      (client as any).user = payload;
+
+      if (!payload?.sub) {
+        throw new Error('Invalid payload');
+      }
+
+      this.socketData.set(client.id, { userId: payload.sub });
+      this.logger.log(`[StudyRoom] Client connected: ${client.id} (user: ${payload.sub})`);
+      client.emit('connected', { socketId: client.id });
+    } catch (error) {
       this.logger.warn(`Unauthenticated connection attempt: ${client.id}`);
       client.emit('room:error', { message: 'Kimlik doğrulanamadı' });
       client.disconnect();
-      return;
     }
-    this.socketData.set(client.id, { userId: user.sub });
-    this.logger.log(`[StudyRoom] Client connected: ${client.id} (user: ${user.sub})`);
-    client.emit('connected', { socketId: client.id });
+  }
+
+  private extractToken(client: Socket): string | undefined {
+    const tokenFromAuth = client.handshake.auth?.token;
+    if (tokenFromAuth) return tokenFromAuth;
+
+    const [type, token] = client.handshake.headers.authorization?.split(' ') ?? [];
+    return type === 'Bearer' ? token : undefined;
   }
   async handleDisconnect(client: Socket) {
     const ctx = this.socketData.get(client.id);
@@ -275,6 +306,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
         videoUrl,
         videoTitle,
         changedBy: ctx.nickname,
+        changedByUserId: ctx.userId,
         timestamp: 0,
         state: VideoState.PLAYING,
       });
@@ -387,5 +419,83 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     } catch (error: any) {
       client.emit('room:error', { message: error.message || 'Üye çıkarılamadı' });
     }
+  }
+  @SubscribeMessage('room:startVote')
+  async handleStartVote(
+    @MessageBody() payload: VotePayload,
+    @ConnectedSocket() client: Socket,
+  ) {
+    const ctx = this.getContext(client);
+    if (!ctx) return;
+    const roomId = PayloadValidator.validateRoomId(payload?.roomId);
+    if (!roomId) return;
+    if (!this.requireRoomMembership(ctx, roomId, client)) return;
+    if (!this.requireOwner(ctx, client)) return;
+    if (!this.checkRateLimit(ctx, 'room:vote', client)) return;
+    const { question, options } = payload;
+    if (!question || !options || options.length < 2) {
+      client.emit('room:error', { message: 'Geçersiz oylama formatı' });
+      return;
+    }
+    this.activeVotes.set(roomId, {
+      question,
+      options,
+      results: new Array(options.length).fill(0),
+      votedUsers: new Set(),
+    });
+    this.server.to(roomId).emit('room:voteStarted', {
+      question,
+      options,
+      startedBy: ctx.nickname,
+    });
+    this.logger.log(`[VOTE] ${ctx.nickname} started vote in ${roomId}: ${question}`);
+  }
+  @SubscribeMessage('room:vote')
+  async handleVote(
+    @MessageBody() payload: VoteActionPayload,
+    @ConnectedSocket() client: Socket,
+  ) {
+    const ctx = this.getContext(client);
+    if (!ctx) return;
+    const roomId = PayloadValidator.validateRoomId(payload?.roomId);
+    if (!roomId) return;
+    if (!this.requireRoomMembership(ctx, roomId, client)) return;
+    const vote = this.activeVotes.get(roomId);
+    if (!vote) {
+      client.emit('room:error', { message: 'Aktif oylama bulunamadı' });
+      return;
+    }
+    if (vote.votedUsers.has(ctx.userId)) {
+      client.emit('room:error', { message: 'Zaten oy kullandınız' });
+      return;
+    }
+    const { optionIndex } = payload;
+    if (optionIndex === undefined || optionIndex < 0 || optionIndex >= vote.options.length) {
+      client.emit('room:error', { message: 'Geçersiz seçenek' });
+      return;
+    }
+    vote.results[optionIndex]++;
+    vote.votedUsers.add(ctx.userId);
+    this.server.to(roomId).emit('room:voteUpdate', {
+      results: vote.results,
+      totalVotes: vote.votedUsers.size,
+    });
+  }
+  @SubscribeMessage('room:shareRequest')
+  async handleShareRequest(
+    @MessageBody() payload: ShareRequestPayload,
+    @ConnectedSocket() client: Socket,
+  ) {
+    const ctx = this.getContext(client);
+    if (!ctx) return;
+    const roomId = PayloadValidator.validateRoomId(payload?.roomId);
+    if (!roomId) return;
+    if (!this.requireRoomMembership(ctx, roomId, client)) return;
+    if (!this.checkRateLimit(ctx, 'room:shareReq', client)) return;
+    this.server.to(roomId).emit('room:shareRequested', {
+      userId: ctx.userId,
+      nickname: ctx.nickname,
+    });
+    this.logger.log(`[SHARE] ${ctx.nickname} requested screen share in ${roomId}`);
   }
 }

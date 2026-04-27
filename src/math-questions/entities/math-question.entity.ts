@@ -18,4 +18,10 @@ export class MathQuestion {
 
   @Column({ type: 'text', nullable: true })
   aiSolution?: string;
-}
+
+  @Column({ default: false })
+  isValidated!: boolean;
+
+  @Column({ type: 'text', nullable: true })
+  validationError?: string | null;
+}

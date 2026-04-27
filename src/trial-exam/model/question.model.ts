@@ -23,6 +23,13 @@ export class Question {
 
   @Column({ type: 'text', nullable: true })
   aiSolution?: string;
+
+  @Column({ default: false })
+  isValidated!: boolean;
+
+  @Column({ type: 'text', nullable: true })
+  validationError?: string | null;
+
   @ManyToOne(() => TrialExam, trialExam => trialExam.questions, { onDelete: 'CASCADE', nullable: true })
   trialExam?: TrialExam;
-}
+}

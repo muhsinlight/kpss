@@ -1,81 +1,88 @@
-# KPSS Asistanı Backend Projesi
+# 🚀 KPSS Asistanı Backend Projesi
 
-Bu proje, KPSS (Kamu Personeli Seçme Sınavı) hazırlık öğrencileri için geliştirilmiş, yapay zeka destekli kapsamlı bir backend uygulamasıdır. NestJS framework'ü kullanılarak geliştirilmiştir.
+Bu proje, KPSS (Kamu Personeli Seçme Sınavı) hazırlık öğrencileri için geliştirilmiş, **yapay zeka destekli** kapsamlı bir backend uygulamasıdır. NestJS framework'ü ve PostgreSQL veritabanı kullanılarak modern mimari prensipleriyle geliştirilmiştir.
 
-## 🚀 Özellikler
+---
 
-Proje modüler bir yapıda olup aşağıdaki temel yeteneklere sahiptir:
+## ✨ Temel Özellikler
 
-### 1. 📝 Deneme Sınavı Modülü (`trial-exam`)
-- Deneme sınavları oluşturma ve yönetme.
-- Sınavlara soru ekleme.
-- Öğrenci cevaplarını otomatik değerlendirme.
-- Doğru, yanlış, boş sayısı ve net hesabı (4 yanlış 1 doğruyu götürür kuralı ile).
+### 1. 🤖 Yapay Zeka Çözüm ve Kalite Denetimi
+- **AI Solver (Önbellekli):** Zorlanılan soruları Gemini AI ile adım adım çözer. Çözümler veritabanında saklanır (Cache).
+- **AI Quality Audit:** Veritabanındaki soruları otomatik olarak tarar; OCR hatalarını, yarım kalmış metinleri ve reklam içeriklerini tespit ederek temizler.
+- **RAG Desteği:** Matematik sorularında benzer çözümleri bularak AI'ya bağlam sağlar.
 
-### 2. 🎮 Oyunlaştırma (Gamification)
-- **Günlük Görevler:** "30 dakika ders çalış", "20 soru çöz" gibi günlük hedefler.
-- **XP ve Seviye Sistemi:** Tamamlanan görevlerle XP kazanma ve seviye atlama.
-- **Ödül Sistemi:** Puan ve başarımlar.
-- *Teknik Detay:* Farklı görev tiplerini yönetmek için Strategy Tasarım Deseni kullanılmıştır.
+### 2. 👥 Sosyal Çalışma ve Etkileşim
+- **Sosyal Çalışma Odaları:** Socket.io ile gerçek zamanlı, **YouTube video senkronizasyonlu** ve sohbet destekli çalışma alanları.
+- **Arkadaşlık Sistemi:** Rastgele takma isimler (**Nicknames**) ile anonim veya arkadaş tabanlı çalışma ağı.
+- **Liderlik Tablosu:** XP ve Seviye sistemi ile kullanıcılar arası tatlı rekabet.
 
-### 3. 🤖 Yapay Zeka Destekli Matematik Çözücü (`math-solver`)
-- **Gemini AI Entegrasyonu:** Matematik sorularını adım adım çözer.
-- **RAG (Retrieval-Augmented Generation):** Veritabanındaki benzer çözülmüş soruları bularak (Vektör Benzerliği ile) yapay zekaya bağlam sağlar, böylece daha doğru çözümler üretir.
-- Soruların konusunu ve zorluğunu otomatik analiz eder.
+### 3. 📝 Deneme Sınavı ve Hızlandırılmış Testler
+- **Hızlı Pratik:** 20 soruluk hızlandırılmış denemeler.
+- **Otomatik Değerlendirme:** 4 yanlış 1 doğruyu götürür hesaplaması ve konu bazlı başarı takibi.
+- **Veri Aktarımı:** JSON formatındaki sınavlardan otomatik soru içe aktarma.
 
-### 4. 📷 OCR (Optik Karakter Tanıma) (`ocr`)
-- `tesseract.js` kullanarak yüklenen resimlerden metinleri okur.
-- Fiziksel soru kitapçıklarındaki soruları dijitalleştirmek için kullanılır.
+### 4. 🎮 Oyunlaştırma ve Araçlar
+- **XP ve Seviye:** Çözülen her soru ve tamamlanan oda süresi ile tecrübe puanı kazanımı.
+- **Sesli Notlar:** Konu özetlerini Google TTS ile dinlenebilir ses dosyalarına dönüştürme.
+- **Pomodoro:** Dahili odaklanma zamanlayıcısı.
 
-### 5. 🧠 Akıllı Asistan ve Soru Üretimi (`chat`)
-- Google Gemini API kullanarak KPSS formatında 5 şıklı özgün sorular üretir.
-- Öğrencilerle sohbet edebilir, konu anlatımı yapabilir.
-- Yazım hatalarını düzelterek soruları analiz eder.
+---
 
-### 6. Diğer Modüller
-- **Auth:** JWT tabanlı güvenli kimlik doğrulama.
-- **Pomodoro:** Ders çalışma süresini takip eden zamanlayıcı.
-- **İstatistikler:** Öğrenci gelişim raporları.
-- **Sohbet:** Socket.io ile gerçek zamanlı iletişim altyapısı.
+## 🛠 Teknolojiler
 
-## 🛠 Kullanılan Teknolojiler
+- **Backend:** NestJS (TypeScript)
+- **Veritabanı:** PostgreSQL + TypeORM
+- **Yapay Zeka:** Google Gemini AI
+- **Gerçek Zamanlı:** Socket.io (WebSockets)
+- **Depolama:** AWS S3 (Medya dosyaları için)
+- **Seslendirme:** Google Cloud Text-to-Speech
 
-- **Framework:** [NestJS](https://nestjs.com/)
-- **Dil:** TypeScript
-- **Veritabanı:** PostgreSQL (TypeORM ile)
-- **Yapay Zeka:** Google Gemini API
-- **OCR:** Tesseract.js
-- **Gerçek Zamanlı İletişim:** Socket.io
+---
 
 ## ⚙️ Kurulum ve Çalıştırma
 
-1. **Bağımlılıkları Yükleyin:**
-   ```bash
-   npm install
-   ```
+### 1. Bağımlılıkları Yükleyin
+```bash
+npm install
+```
 
-2. **Çevresel Değişkenleri Ayarlayın:**
-   Kök dizindeki `.env` dosyasını düzenleyin (Veritabanı bağlantısı ve `GEMINI_API_KEY` gereklidir).
+### 2. Ortam Değişkenlerini Ayarlayın
+`.env` dosyasını oluşturun ve gerekli API anahtarlarını ekleyin (Gemini, Database, AWS).
 
-3. **Uygulamayı Başlatın:**
-   ```bash
-   # Geliştirme modu
-   npm run start:dev
-   
-   # Production modu
-   npm run start:prod
-   ```
+### 3. Veritabanını Hazırlayın (Seed)
+Başlangıç verilerini (Admin, Örnek Odalar, Test Kullanıcıları) yüklemek için:
+```bash
+npm run seed
+```
 
-4. **Test:**
-   ```bash
-   npm run test
-   ```
+### 4. Uygulamayı Başlatın
+```bash
+# Geliştirme modu
+npm run start:dev
+```
 
-## 📂 Proje Yapısı
+---
 
-- `src/auth` - Kimlik doğrulama işlemleri.
-- `src/trial-exam` - Deneme sınavı yönetimi.
-- `src/gamification` - Oyunlaştırma ve ödül sistemi.
-- `src/math-solver` - Yapay zeka ile matematik çözümü.
-- `src/ocr` - Resimden metin okuma.
-- `src/chat` - Gemini AI servisi ve soru üretimi.
+## 📂 Önemli Scriptler
+
+| Komut | Açıklama |
+| :--- | :--- |
+| `npm run seed` | Veritabanını örnek verilerle doldurur. |
+| `npx ts-node src/scripts/ai-quality-audit.ts` | AI ile soru kalite kontrolü yapar. |
+| `npm run generate:audio` | Tüm konu notları için ses dosyaları oluşturur. |
+| `npx ts-node src/scripts/import-yearly-kpss.ts` | Yıllık KPSS sorularını içe aktarır. |
+
+---
+
+## 🏗 Proje Yapısı
+
+- `src/ai-solver` - AI çözüm ve önbellekleme.
+- `src/study-rooms` - Gerçek zamanlı oda ve video senkronizasyonu.
+- `src/gamification` - XP, Seviye ve Liderlik tablosu mantığı.
+- `src/trial-exam` - Sınav ve soru yönetimi.
+- `src/scripts` - Bakım ve veri yönetim scriptleri.
+
+---
+
+*Geliştirmeye devam ediyoruz... 🛠️*
+

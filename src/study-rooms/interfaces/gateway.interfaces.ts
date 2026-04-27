@@ -20,6 +20,18 @@ export interface KickPayload {
   roomId: string;
   targetUserId: string;
 }
+export interface VotePayload {
+  roomId: string;
+  question: string;
+  options: string[];
+}
+export interface VoteActionPayload {
+  roomId: string;
+  optionIndex: number;
+}
+export interface ShareRequestPayload {
+  roomId: string;
+}
 export interface SocketContext {
   userId: string;
   roomId?: string;

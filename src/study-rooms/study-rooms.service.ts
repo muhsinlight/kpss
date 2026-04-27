@@ -45,6 +45,7 @@ export class StudyRoomsService {
       .leftJoin('room.members', 'member')
       .addSelect('COUNT(member.id)', 'memberCount')
       .where('room.isActive = :active', { active: true })
+      .andWhere('room.createdAt > :cutoff', { cutoff: new Date(Date.now() - 24 * 60 * 60 * 1000) })
       .groupBy('room.id')
       .orderBy('room.createdAt', 'DESC');
     if (category) {
@@ -108,8 +109,8 @@ export class StudyRoomsService {
     await this.memberRepo.remove(member);
     const remaining = await this.memberRepo.count({ where: { roomId } });
     if (remaining === 0) {
-      await this.roomRepo.update(roomId, { isActive: false });
-      this.logger.log(`Room ${roomId} deactivated (empty)`);
+      // Odalar artık hemen kapanmıyor, 24 saat sonra otomatik pasif sayılacak veya sahibi silebilir
+      this.logger.log(`Room ${roomId} is now empty but remains active`);
     }
   }
   async setMemberOffline(roomId: string, userId: string): Promise<void> {
