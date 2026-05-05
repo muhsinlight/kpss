@@ -32,7 +32,7 @@ Yanıt Akışı:
   constructor(
     private configService: ConfigService,
     private readonly mathQuestionsService: MathQuestionsService,
-    @Inject(WINSTON_MODULE_PROVIDER) private readonly logger: Logger,
+    @Inject(WINSTON_MODULE_PROVIDER) private readonly logger: Logger
   ) {
     const apiKey = this.configService.get<string>('GEMINI_API_KEY');
     if (apiKey) {
@@ -75,16 +75,23 @@ Yanıt Akışı:
       throw new InternalServerErrorException('Gemini not initialized');
     }
     let mathContext = '';
-    const isMathTopic = ['matematik', 'geometri', 'sayılar', 'problem', 'denklem', 'fonksiyon', 'küme', 'olasılık'].some((kw) =>
-      topic.toLowerCase().includes(kw),
-    );
+    const isMathTopic = [
+      'matematik',
+      'geometri',
+      'sayılar',
+      'problem',
+      'denklem',
+      'fonksiyon',
+      'küme',
+      'olasılık',
+    ].some(kw => topic.toLowerCase().includes(kw));
     if (isMathTopic) {
       try {
         const mathQuestions = await this.mathQuestionsService.findAll();
         const samples = mathQuestions
           .sort(() => 0.5 - Math.random())
           .slice(0, 3)
-          .map((q) => `Soru: ${q.questionText}\nŞıklar: ${JSON.stringify(q.options)}`)
+          .map(q => `Soru: ${q.questionText}\nŞıklar: ${JSON.stringify(q.options)}`)
           .join('\n\n');
         mathContext = `\nİşte veritabanından bazı örnek matematik soruları (LaTeX formatında):\n${samples}\n\nÖNEMLİ: Eğer matematiksel ifadeler kullanacaksan (kesir, kök, üs vb.), bunları mutlaka KaTeX uyumlu LaTeX formatında yaz (Örn: \\\\frac{a}{b}, \\\\sqrt{x}, x^2).`;
       } catch (err) {
@@ -113,7 +120,10 @@ Yanıt Akışı:
       const result = await this.model.generateContent(prompt);
       const response = await result.response;
       const text = response.text();
-      const jsonString = text.replace(/```json/g, '').replace(/```/g, '').trim();
+      const jsonString = text
+        .replace(/```json/g, '')
+        .replace(/```/g, '')
+        .trim();
       return JSON.parse(jsonString);
     } catch (error: any) {
       this.logger.error('Soru üretilemedi:', error);
@@ -126,7 +136,9 @@ Yanıt Akışı:
       throw new InternalServerErrorException('Gemini not initialized');
     }
     const questionsContext =
-      relatedQuestions.length > 0 ? `\nBu konuyla ilgili gerçek sınav sorularından örnekler:\n${relatedQuestions.join('\n---\n')}\n` : '';
+      relatedQuestions.length > 0
+        ? `\nBu konuyla ilgili gerçek sınav sorularından örnekler:\n${relatedQuestions.join('\n---\n')}\n`
+        : '';
     const prompt = `
       Sen profesyonel bir KPSS (Kamu Personeli Seçme Sınavı) eğitmenisin.
       "${topicName}" konusu hakkında, KPSS müfredatına %100 uygun, akademik ama anlaşılır bir konu özeti hazırla.
@@ -168,7 +180,11 @@ Yanıt Akışı:
     try {
       const result = await this.model.generateContent(prompt);
       const response = await result.response;
-      const jsonString = response.text().replace(/```json/g, '').replace(/```/g, '').trim();
+      const jsonString = response
+        .text()
+        .replace(/```json/g, '')
+        .replace(/```/g, '')
+        .trim();
       return JSON.parse(jsonString);
     } catch (error) {
       return { isVerified: false, feedback: 'Doğrulama sırasında teknik bir hata oluştu.' };
@@ -193,7 +209,11 @@ Yanıt Akışı:
     };
     const result = await ocrModel.generateContent([prompt, imagePart]);
     const response = await result.response;
-    return response.text().replace(/```(txt|text)?/g, '').replace(/```/g, '').trim();
+    return response
+      .text()
+      .replace(/```(txt|text)?/g, '')
+      .replace(/```/g, '')
+      .trim();
   }
 
   async generateSimilarQuestions(imageData: Buffer, mimeType: string, userMessage?: string): Promise<any> {
@@ -239,8 +259,16 @@ Yanıt Akışı:
       const result = await this.model.generateContent([prompt, imagePart]);
       const response = await result.response;
       const text = response.text();
-      const jsonString = text.replace(/```json/g, '').replace(/```/g, '').trim();
-      return JSON.parse(jsonString);
+      const jsonString = text
+        .replace(/```json/g, '')
+        .replace(/```/g, '')
+        .trim();
+      // Extract JSON object from the response
+      const jsonMatch = jsonString.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        throw new Error('No JSON object found in response');
+      }
+      return JSON.parse(jsonMatch[0]);
     } catch (error: any) {
       this.logger.error('Benzer sorular üretilemedi:', error);
       throw new InternalServerErrorException('Benzer sorular üretimi başarısız oldu.');

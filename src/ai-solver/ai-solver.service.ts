@@ -3,7 +3,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Question } from '../trial-exam/model/question.model';
 import { MathQuestion } from '../math-questions/entities/math-question.entity';
+import { SmartPracticeSession } from './entities/smart-practice-session.entity';
 import { GeminiService } from '../chat/gemini.service';
+import { LessThan } from 'typeorm';
 
 @Injectable()
 export class AiSolverService {
@@ -12,6 +14,8 @@ export class AiSolverService {
     private readonly questionRepo: Repository<Question>,
     @InjectRepository(MathQuestion)
     private readonly mathQuestionRepo: Repository<MathQuestion>,
+    @InjectRepository(SmartPracticeSession)
+    private readonly sessionRepo: Repository<SmartPracticeSession>,
     private readonly geminiService: GeminiService,
   ) {}
 
@@ -73,7 +77,45 @@ Kurallar:
     return response.text;
   }
 
-  async smartPractice(image: Buffer, mimeType: string, userMessage?: string): Promise<any> {
-    return this.geminiService.generateSimilarQuestions(image, mimeType, userMessage);
+  async smartPractice(userId: string, image: Buffer, mimeType: string, userMessage?: string): Promise<any> {
+    const result = await this.geminiService.generateSimilarQuestions(image, mimeType, userMessage);
+    
+    // Save the session
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 1); // 1 day later
+
+    const session = this.sessionRepo.create({
+      userId,
+      result,
+      expiresAt,
+    });
+
+    await this.sessionRepo.save(session);
+
+    // Limit check: Keep only the last 10 sessions for the user
+    const userSessions = await this.sessionRepo.find({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+    });
+
+    if (userSessions.length > 10) {
+      const sessionsToDelete = userSessions.slice(10);
+      await this.sessionRepo.remove(sessionsToDelete);
+    }
+
+    return result;
+  }
+
+  async getSmartPracticeSessions(userId: string): Promise<SmartPracticeSession[]> {
+    // Clean up expired sessions first
+    await this.sessionRepo.delete({
+      userId,
+      expiresAt: LessThan(new Date()),
+    });
+
+    return this.sessionRepo.find({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+    });
   }
 }

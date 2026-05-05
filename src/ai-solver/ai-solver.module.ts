@@ -6,9 +6,11 @@ import { Question } from '../trial-exam/model/question.model';
 import { MathQuestion } from '../math-questions/entities/math-question.entity';
 import { ChatModule } from '../chat/chat.module';
 
+import { SmartPracticeSession } from './entities/smart-practice-session.entity';
+
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Question, MathQuestion]),
+    TypeOrmModule.forFeature([Question, MathQuestion, SmartPracticeSession]),
     ChatModule,
   ],
   providers: [AiSolverService],
