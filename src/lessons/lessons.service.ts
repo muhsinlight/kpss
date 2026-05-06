@@ -8,6 +8,7 @@ import { Question } from '../trial-exam/model/question.model';
 import { Lesson } from './entities/lesson.entity';
 import { Topic } from './entities/topic.entity';
 import { MathTopic } from './entities/math-topic.entity';
+import { User } from '../users/user.entity';
 import { AudioService } from './audio.service';
 @Injectable()
 export class LessonsService implements OnModuleInit {
@@ -21,29 +22,59 @@ export class LessonsService implements OnModuleInit {
     private mathTopicRepository: Repository<MathTopic>,
     @InjectRepository(Question)
     private questionRepository: Repository<Question>,
+    @InjectRepository(User)
+    private userRepository: Repository<User>,
     private geminiService: GeminiService,
     private audioService: AudioService
   ) {}
-  async getTopicAudio(topicId: number) {
+  async getTopicAudio(topicId: number, userId?: string) {
     let topic: any = await this.topicRepository.findOne({ where: { id: topicId } });
     if (!topic) {
       topic = await this.mathTopicRepository.findOne({ where: { id: topicId } });
     }
     if (!topic) throw new NotFoundException('Konu bulunamadı');
-    if (topic.audioUrl) return { audioUrl: topic.audioUrl };
+
+    let isPremium = false;
+    if (userId) {
+      const user = await this.userRepository.findOne({ where: { id: userId } });
+      isPremium = user?.isPremium || false;
+    }
+
+    // Check if requested tier's audio already exists
+    if (isPremium && topic.premiumAudioUrl) {
+      return { audioUrl: topic.premiumAudioUrl, tier: 'premium' };
+    }
+    if (!isPremium && topic.standardAudioUrl) {
+      return { audioUrl: topic.standardAudioUrl, tier: 'standard' };
+    }
+    if (!isPremium && topic.audioUrl) {
+      // Legacy support
+      return { audioUrl: topic.audioUrl, tier: 'standard' };
+    }
+
     const noteContent = topic.note || topic.definition || topic.summary;
     if (!noteContent) throw new NotFoundException('Seslendirilecek not içeriği bulunamadı');
+
     const fileName = `topic_${topic.id}_${Date.now()}`;
-    const audioUrl = await this.audioService.generateAndUploadAudio(noteContent, fileName);
-    topic.audioUrl = audioUrl;
+    const audioUrl = await this.audioService.generateAndUploadAudio(noteContent, fileName, isPremium);
+
+    if (isPremium) {
+      topic.premiumAudioUrl = audioUrl;
+    } else {
+      topic.standardAudioUrl = audioUrl;
+      topic.audioUrl = audioUrl; // Sync legacy for now
+    }
+
     if (topic instanceof Topic) {
       await this.topicRepository.save(topic);
     } else {
       await this.mathTopicRepository.save(topic);
     }
-    return { audioUrl };
+
+    return { audioUrl, tier: isPremium ? 'premium' : 'standard' };
   }
-  async getTopicNoteWithAI(topicId: number, forceAi: boolean = false) {
+
+  async getTopicNoteWithAI(topicId: number, forceAi: boolean = false, userId?: string) {
     let topic: any = await this.topicRepository.findOne({
       where: { id: topicId },
       relations: ['lesson'],

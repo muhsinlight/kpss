@@ -22,6 +22,9 @@ export class User {
   xp: number = 0;
   @Column({ default: 0 })
   rewardPoints: number = 0;
+  @Column({ default: false })
+  isPremium: boolean = false;
+
   @Column({ nullable: true })
   refreshToken?: string;
   @CreateDateColumn()

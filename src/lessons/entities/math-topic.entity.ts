@@ -24,6 +24,12 @@ export class MathTopic {
   isVerified: boolean = false;
   @Column({ type: 'text', nullable: true })
   audioUrl?: string;
+
+  @Column({ type: 'text', nullable: true })
+  standardAudioUrl?: string;
+
+  @Column({ type: 'text', nullable: true })
+  premiumAudioUrl?: string;
   @ManyToOne(() => Lesson, lesson => lesson.mathTopics)
   lesson!: Lesson;
 }

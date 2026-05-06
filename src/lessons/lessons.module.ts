@@ -9,8 +9,9 @@ import { Question } from '../trial-exam/model/question.model';
 import { LessonsController } from './lessons.controller';
 import { StorageModule } from '../storage/storage.module';
 import { AudioService } from './audio.service';
+import { User } from '../users/user.entity';
 @Module({
-  imports: [TypeOrmModule.forFeature([Lesson, Topic, MathTopic, Question]), ChatModule, StorageModule],
+  imports: [TypeOrmModule.forFeature([Lesson, Topic, MathTopic, Question, User]), ChatModule, StorageModule],
   controllers: [LessonsController],
   providers: [LessonsService, AudioService],
   exports: [LessonsService],

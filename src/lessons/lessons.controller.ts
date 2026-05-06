@@ -7,10 +7,15 @@ import {
   Res,
   BadRequestException,
   InternalServerErrorException,
+  UseGuards,
+  Req,
 } from '@nestjs/common';
 import { LessonsService } from './lessons.service';
-import { Response } from 'express';
+import { Response, Request } from 'express';
 import { R2StorageService } from '../storage/r2-storage.service';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+
+@UseGuards(JwtAuthGuard)
 @Controller('lessons')
 export class LessonsController {
   constructor(
@@ -18,12 +23,21 @@ export class LessonsController {
     private readonly r2StorageService: R2StorageService
   ) {}
   @Get('topic/:id/note')
-  async getTopicNote(@Param('id', ParseIntPipe) id: number, @Query('forceAi') forceAi?: string) {
-    return this.lessonsService.getTopicNoteWithAI(id, this.parseBoolean(forceAi));
+  async getTopicNote(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('forceAi') forceAi?: string,
+    @Req() req?: any,
+  ) {
+    return this.lessonsService.getTopicNoteWithAI(
+      id,
+      this.parseBoolean(forceAi),
+      req?.user?.userId,
+    );
   }
+
   @Get('topic/:id/audio')
-  async getTopicAudio(@Param('id', ParseIntPipe) id: number) {
-    return this.lessonsService.getTopicAudio(id);
+  async getTopicAudio(@Param('id', ParseIntPipe) id: number, @Req() req?: any) {
+    return this.lessonsService.getTopicAudio(id, req?.user?.userId);
   }
   @Get('proxy-audio')
   async proxyAudio(@Query('url') url: string, @Res() res: Response) {
