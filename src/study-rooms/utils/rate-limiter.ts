@@ -10,10 +10,10 @@ export class RateLimiter {
       userBucket.set(event, []);
     }
     const timestamps = userBucket.get(event)!;
-    const filtered = timestamps.filter((t) => now - t < windowMs);
+    const filtered = timestamps.filter(t => now - t < windowMs);
     userBucket.set(event, filtered);
     if (filtered.length >= maxRequests) {
-      return false; 
+      return false;
     }
     filtered.push(now);
     return true;

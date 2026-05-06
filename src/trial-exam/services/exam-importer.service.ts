@@ -14,12 +14,7 @@ export class ExamImporterService {
     @InjectRepository(Option)
     private readonly optionRepository: Repository<Option>
   ) {}
-  async importFromJson(
-    exam: TrialExam, 
-    lesson: KpssLesson, 
-    year: string, 
-    questionsData: any[]
-  ): Promise<void> {
+  async importFromJson(exam: TrialExam, lesson: KpssLesson, year: string, questionsData: any[]): Promise<void> {
     for (const q of questionsData) {
       const questionNumber = parseInt(q.number);
       if (lesson === KpssLesson.GenelYetenek && questionNumber > 30) {
@@ -34,18 +29,20 @@ export class ExamImporterService {
         isOriginal: true,
         year: year,
         trialExam: exam,
-        options: []
+        options: [],
       });
       const savedQuestion = await this.questionRepository.save(newQuestion);
       if (q.options && typeof q.options === 'object') {
         const optionLabels = ['a', 'b', 'c', 'd', 'e'];
         const optionsToCreate = optionLabels
           .filter(label => q.options[label] || q.options[label.toUpperCase()])
-          .map(label => this.optionRepository.create({
-            label: label,
-            content: q.options[label] || q.options[label.toUpperCase()],
-            question: savedQuestion
-          }));
+          .map(label =>
+            this.optionRepository.create({
+              label: label,
+              content: q.options[label] || q.options[label.toUpperCase()],
+              question: savedQuestion,
+            })
+          );
         await this.optionRepository.save(optionsToCreate);
       }
     }

@@ -24,23 +24,25 @@ export class ParentingService {
   }
   async getChildren(parentId: string) {
     const children = await this.userRepo.find({ where: { parentId } });
-    const childrenData = await Promise.all(children.map(async (child) => {
-      const today = new Date().toISOString().split('T')[0];
-      const studyToday = await this.studyRepo.findOne({
-        where: {
-          user: { id: child.id },
-          date: today
-        }
-      });
-      return {
-        id: child.id,
-        username: child.username,
-        level: child.level,
-        xp: child.xp,
-        studyTimeTodaySeconds: studyToday?.durationSeconds || 0,
-        isUsingApp: !!studyToday && studyToday.updatedAt > new Date(Date.now() - 30 * 60 * 1000) 
-      };
-    }));
+    const childrenData = await Promise.all(
+      children.map(async child => {
+        const today = new Date().toISOString().split('T')[0];
+        const studyToday = await this.studyRepo.findOne({
+          where: {
+            user: { id: child.id },
+            date: today,
+          },
+        });
+        return {
+          id: child.id,
+          username: child.username,
+          level: child.level,
+          xp: child.xp,
+          studyTimeTodaySeconds: studyToday?.durationSeconds || 0,
+          isUsingApp: !!studyToday && studyToday.updatedAt > new Date(Date.now() - 30 * 60 * 1000),
+        };
+      })
+    );
     return childrenData;
   }
 }

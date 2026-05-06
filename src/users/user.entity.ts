@@ -28,4 +28,4 @@ export class User {
   createdAt!: Date;
   @UpdateDateColumn()
   updatedAt!: Date;
-}
+}

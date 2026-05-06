@@ -54,18 +54,20 @@ export class TrialExamService {
       isOriginal: rest.isOriginal,
       year: rest.year,
       trialExam: exam,
-      options: []
+      options: [],
     });
     const savedQuestion = await this.questionRepository.save(question);
     if (options && typeof options === 'object') {
       const optionLabels = ['a', 'b', 'c', 'd', 'e'];
       const optionsToCreate = optionLabels
         .filter(label => options[label] || options[label.toUpperCase()])
-        .map(label => this.optionRepository.create({
-          label: label,
-          content: options[label] || options[label.toUpperCase()],
-          question: savedQuestion
-        }));
+        .map(label =>
+          this.optionRepository.create({
+            label: label,
+            content: options[label] || options[label.toUpperCase()],
+            question: savedQuestion,
+          })
+        );
       await this.optionRepository.save(optionsToCreate);
     }
     return savedQuestion;
@@ -75,11 +77,11 @@ export class TrialExamService {
       const randomGeneralResults = await this.questionRepository
         .createQueryBuilder('q')
         .select('q.id')
-        .where('q.lesson NOT IN (:...excludeLessons)', { 
-            excludeLessons: [KpssLesson.Matematik, KpssLesson.Geometri] 
+        .where('q.lesson NOT IN (:...excludeLessons)', {
+          excludeLessons: [KpssLesson.Matematik, KpssLesson.Geometri],
         })
         .orderBy('RANDOM()')
-        .limit(limit) 
+        .limit(limit)
         .getRawMany();
       const generalIds = randomGeneralResults.map(r => r.q_id);
       let questions: any[] = [];
@@ -105,8 +107,8 @@ export class TrialExamService {
         questions: shuffled,
       };
     } catch (error) {
-       console.error('Trial generation error:', error);
-       return { id: 0, name: 'Hızlandırılmış Deneme', questions: [] };
+      console.error('Trial generation error:', error);
+      return { id: 0, name: 'Hızlandırılmış Deneme', questions: [] };
     }
   }
   async evaluateExam(examId: number, userAnswers: { [questionId: string]: string }, user?: User): Promise<ExamResult> {
@@ -136,7 +138,11 @@ export class TrialExamService {
     if (questions.length === 0) {
       return {
         totalQuestions: Object.keys(userAnswers).length,
-        correctCount: 0, incorrectCount: 0, emptyCount: 0, score: 0, details: [],
+        correctCount: 0,
+        incorrectCount: 0,
+        emptyCount: 0,
+        score: 0,
+        details: [],
       };
     }
     const result = this.evaluatorService.evaluate(questions, userAnswers);

@@ -7,7 +7,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 export class ProfileService {
   constructor(
     @InjectRepository(UserProfile)
-    private repo: Repository<UserProfile>,
+    private repo: Repository<UserProfile>
   ) {}
   async getOrCreate(userId: string): Promise<UserProfile> {
     let profile = await this.repo.findOne({ where: { userId } });
@@ -39,7 +39,7 @@ export class ProfileService {
       if (diffDays === 1) {
         profile.studyStreak += 1;
       } else if (diffDays > 1) {
-        profile.studyStreak = 1; 
+        profile.studyStreak = 1;
       }
     } else {
       profile.studyStreak = 1;

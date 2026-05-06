@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  UnauthorizedException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as jwt from 'jsonwebtoken';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -19,7 +15,7 @@ export class AuthService {
     private readonly userService: UsersService,
     private readonly configService: ConfigService,
     @InjectRepository(User)
-    private readonly repo: Repository<User>,
+    private readonly repo: Repository<User>
   ) {}
   async register(dto: UserDto) {
     const role = dto.role ?? 'MEMBER';
@@ -99,8 +95,7 @@ export class AuthService {
   }
   private generateTokens(user: any) {
     const jwtSecret = this.configService.getOrThrow<string>('JWT_SECRET');
-    const jwtRefreshSecret =
-      this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
+    const jwtRefreshSecret = this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
     const payload = {
       username: user.username,
       sub: user.id,
@@ -112,14 +107,11 @@ export class AuthService {
     };
   }
   private verifyRefreshToken(token: string) {
-    const jwtRefreshSecret =
-      this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
+    const jwtRefreshSecret = this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
     try {
       return jwt.verify(token, jwtRefreshSecret) as any;
     } catch {
-      throw new UnauthorizedException(
-        'Süresi dolmuş veya geçersiz refresh token',
-      );
+      throw new UnauthorizedException('Süresi dolmuş veya geçersiz refresh token');
     }
   }
   private generateChildCode(): string {

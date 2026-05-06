@@ -1,10 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { StudyRoom, RoomCategory, VideoState } from './entities/study-room.entity';
@@ -20,7 +14,7 @@ export class StudyRoomsService {
     @InjectRepository(RoomMember)
     private readonly memberRepo: Repository<RoomMember>,
     @InjectRepository(RoomMessage)
-    private readonly messageRepo: Repository<RoomMessage>,
+    private readonly messageRepo: Repository<RoomMessage>
   ) {}
   async createRoom(dto: CreateRoomDto, userId: string): Promise<StudyRoom> {
     const room = this.roomRepo.create({
@@ -114,10 +108,7 @@ export class StudyRoomsService {
     }
   }
   async setMemberOffline(roomId: string, userId: string): Promise<void> {
-    await this.memberRepo.update(
-      { roomId, userId },
-      { isOnline: false },
-    );
+    await this.memberRepo.update({ roomId, userId }, { isOnline: false });
   }
   async deleteRoom(roomId: string, userId: string): Promise<void> {
     const room = await this.getRoomById(roomId);
@@ -130,7 +121,7 @@ export class StudyRoomsService {
     roomId: string,
     senderId: string,
     content: string,
-    type: MessageType = MessageType.TEXT,
+    type: MessageType = MessageType.TEXT
   ): Promise<RoomMessage> {
     const message = this.messageRepo.create({
       roomId,
@@ -148,12 +139,7 @@ export class StudyRoomsService {
       take: limit,
     });
   }
-  async changeVideo(
-    roomId: string,
-    userId: string,
-    videoUrl: string,
-    videoTitle?: string,
-  ): Promise<StudyRoom> {
+  async changeVideo(roomId: string, userId: string, videoUrl: string, videoTitle?: string): Promise<StudyRoom> {
     const room = await this.getRoomById(roomId);
     const member = await this.memberRepo.findOne({
       where: { roomId, userId },
@@ -166,11 +152,7 @@ export class StudyRoomsService {
     room.videoUpdatedAt = new Date();
     return this.roomRepo.save(room);
   }
-  async syncVideo(
-    roomId: string,
-    state: VideoState,
-    timestamp: number,
-  ): Promise<void> {
+  async syncVideo(roomId: string, state: VideoState, timestamp: number): Promise<void> {
     await this.roomRepo.update(roomId, {
       videoState: state,
       videoTimestamp: timestamp,
@@ -206,7 +188,7 @@ export class StudyRoomsService {
       relations: ['user'],
       order: { joinedAt: 'ASC' },
     });
-    return members.map((m) => ({
+    return members.map(m => ({
       userId: m.userId,
       nickname: m.user.nickname || m.user.username,
       role: m.role,

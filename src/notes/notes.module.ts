@@ -7,10 +7,7 @@ import { UserNote } from './entities/user-note.entity';
 import { StorageModule } from '../storage/storage.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([NoteFolder, UserNote]),
-    StorageModule
-  ],
+  imports: [TypeOrmModule.forFeature([NoteFolder, UserNote]), StorageModule],
   controllers: [NotesController],
   providers: [NotesService],
   exports: [NotesService],

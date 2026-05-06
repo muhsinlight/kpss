@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { MathQuestion } from './entities/math-question.entity'; 
+import { MathQuestion } from './entities/math-question.entity';
 import { MathQuestionsController } from './math-questions.controller';
 import { MathQuestionsService } from './math-questions.service';
 @Module({
@@ -9,4 +9,4 @@ import { MathQuestionsService } from './math-questions.service';
   controllers: [MathQuestionsController],
   exports: [MathQuestionsService],
 })
-export class MathQuestionsModule {}
+export class MathQuestionsModule {}

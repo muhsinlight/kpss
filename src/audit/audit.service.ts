@@ -6,7 +6,7 @@ import { AuditLog } from './audit-log.entity';
 export class AuditService {
   constructor(
     @InjectRepository(AuditLog)
-    private readonly auditRepository: Repository<AuditLog>,
+    private readonly auditRepository: Repository<AuditLog>
   ) {}
   async logAction(action: string, userId?: string, details?: Record<string, any>): Promise<AuditLog> {
     const auditLog = this.auditRepository.create({
@@ -16,4 +16,4 @@ export class AuditService {
     });
     return this.auditRepository.save(auditLog);
   }
-}
+}

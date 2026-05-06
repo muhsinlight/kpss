@@ -1,11 +1,4 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  ManyToOne,
-  CreateDateColumn,
-  JoinColumn,
-} from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, JoinColumn } from 'typeorm';
 import { User } from '../../users/user.entity';
 import { StudyRoom } from './study-room.entity';
 export enum MessageType {
@@ -17,7 +10,7 @@ export enum MessageType {
 export class RoomMessage {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
-  @ManyToOne(() => StudyRoom, (room) => room.messages, { onDelete: 'CASCADE' })
+  @ManyToOne(() => StudyRoom, room => room.messages, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'roomId' })
   room!: StudyRoom;
   @Column()

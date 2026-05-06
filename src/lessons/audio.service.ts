@@ -21,11 +21,7 @@ export class AudioService {
       // Combine all base64 chunks into one Buffer
       const buffers = results.map(result => Buffer.from(result.base64, 'base64'));
       const finalBuffer = Buffer.concat(buffers);
-      const audioUrl = await this.r2StorageService.uploadFile(
-        finalBuffer,
-        `audio/${fileName}.mp3`,
-        'audio/mpeg'
-      );
+      const audioUrl = await this.r2StorageService.uploadFile(finalBuffer, `audio/${fileName}.mp3`, 'audio/mpeg');
       return audioUrl;
     } catch (error) {
       this.logger.error(`Free TTS audio generation/upload failed:`, error);

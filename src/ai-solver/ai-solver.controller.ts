@@ -26,7 +26,7 @@ export class AiSolverController {
     @Res() res: Response,
     @Req() req: any,
     @UploadedFile() file: Express.Multer.File,
-    @Body('message') message?: string,
+    @Body('message') message?: string
   ) {
     try {
       if (!file) {

@@ -42,19 +42,22 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
   server!: Server;
   constructor(
     private readonly studyRoomsService: StudyRoomsService,
-    private readonly jwtService: JwtService,
+    private readonly jwtService: JwtService
   ) {}
   private readonly logger = new Logger(StudyRoomsGateway.name);
   private readonly socketData = new Map<string, SocketContext>();
-  private readonly activeVotes = new Map<string, { question: string; options: string[]; results: number[]; votedUsers: Set<string> }>();
+  private readonly activeVotes = new Map<
+    string,
+    { question: string; options: string[]; results: number[]; votedUsers: Set<string> }
+  >();
   private readonly rateLimiter = new RateLimiter();
   private static readonly RATE_LIMITS = {
-    'room:message':  { max: 10, windowMs: 10_000 },
-    'video:change':  { max: 3,  windowMs: 30_000 },
-    'video:sync':    { max: 10, windowMs: 5_000 },
-    'room:join':     { max: 5,  windowMs: 30_000 },
-    'room:vote':     { max: 2,  windowMs: 60_000 },
-    'room:shareReq': { max: 2,  windowMs: 60_000 },
+    'room:message': { max: 10, windowMs: 10_000 },
+    'video:change': { max: 3, windowMs: 30_000 },
+    'video:sync': { max: 10, windowMs: 5_000 },
+    'room:join': { max: 5, windowMs: 30_000 },
+    'room:vote': { max: 2, windowMs: 60_000 },
+    'room:shareReq': { max: 2, windowMs: 60_000 },
   } as const;
   async handleConnection(client: Socket) {
     try {
@@ -94,7 +97,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     if (ctx?.roomId) {
       await this.studyRoomsService.setMemberOffline(ctx.roomId, ctx.userId);
       const members = await this.studyRoomsService.getRoomMembers(ctx.roomId);
-      const onlineCount = members.filter((m) => m.isOnline).length;
+      const onlineCount = members.filter(m => m.isOnline).length;
       client.to(ctx.roomId).emit('room:memberLeft', {
         userId: ctx.userId,
         nickname: ctx.nickname,
@@ -127,9 +130,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     }
     if (ctx.roomId !== payloadRoomId) {
       client.emit('room:error', { message: 'Bu odanın üyesi değilsiniz' });
-      this.logger.warn(
-        `[SECURITY] User ${ctx.userId} tried to emit to room ${payloadRoomId} but is in ${ctx.roomId}`,
-      );
+      this.logger.warn(`[SECURITY] User ${ctx.userId} tried to emit to room ${payloadRoomId} but is in ${ctx.roomId}`);
       return false;
     }
     return true;
@@ -155,10 +156,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     return true;
   }
   @SubscribeMessage('room:join')
-  async handleJoinRoom(
-    @MessageBody() payload: RoomPayload,
-    @ConnectedSocket() client: Socket,
-  ) {
+  async handleJoinRoom(@MessageBody() payload: RoomPayload, @ConnectedSocket() client: Socket) {
     const ctx = this.getContext(client);
     if (!ctx) return;
     if (!this.checkRateLimit(ctx, 'room:join', client)) return;
@@ -196,7 +194,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
         },
         myRole: member.role,
         members,
-        messages: messages.map((m) => ({
+        messages: messages.map(m => ({
           id: m.id,
           content: m.content,
           type: m.type,
@@ -209,25 +207,17 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
       client.to(roomId).emit('room:memberJoined', {
         userId: ctx.userId,
         nickname,
-        memberCount: members.filter((m) => m.isOnline).length,
+        memberCount: members.filter(m => m.isOnline).length,
         members,
       });
-      await this.studyRoomsService.saveMessage(
-        roomId,
-        ctx.userId,
-        `${nickname} odaya katıldı`,
-        MessageType.SYSTEM,
-      );
+      await this.studyRoomsService.saveMessage(roomId, ctx.userId, `${nickname} odaya katıldı`, MessageType.SYSTEM);
       this.logger.debug(`${nickname} joined room ${roomId} as ${member.role}`);
     } catch (error: any) {
       client.emit('room:error', { message: error.message || 'Odaya katılınamadı' });
     }
   }
   @SubscribeMessage('room:leave')
-  async handleLeaveRoom(
-    @MessageBody() payload: RoomPayload,
-    @ConnectedSocket() client: Socket,
-  ) {
+  async handleLeaveRoom(@MessageBody() payload: RoomPayload, @ConnectedSocket() client: Socket) {
     const ctx = this.getContext(client);
     if (!ctx?.roomId) return;
     const roomId = ctx.roomId;
@@ -237,7 +227,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     client.to(roomId).emit('room:memberLeft', {
       userId: ctx.userId,
       nickname: ctx.nickname,
-      memberCount: members.filter((m) => m.isOnline).length,
+      memberCount: members.filter(m => m.isOnline).length,
       members,
     });
     ctx.roomId = undefined;
@@ -248,10 +238,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     this.logger.debug(`Client ${client.id} left room ${roomId}`);
   }
   @SubscribeMessage('room:message')
-  async handleMessage(
-    @MessageBody() payload: MessagePayload,
-    @ConnectedSocket() client: Socket,
-  ) {
+  async handleMessage(@MessageBody() payload: MessagePayload, @ConnectedSocket() client: Socket) {
     const ctx = this.getContext(client);
     if (!ctx) return;
     const roomId = PayloadValidator.validateRoomId(payload?.roomId);
@@ -262,12 +249,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
       client.emit('room:error', { message: 'Mesaj boş veya çok uzun (max 500 karakter)' });
       return;
     }
-    const message = await this.studyRoomsService.saveMessage(
-      ctx.roomId!,
-      ctx.userId,
-      content,
-      MessageType.TEXT,
-    );
+    const message = await this.studyRoomsService.saveMessage(ctx.roomId!, ctx.userId, content, MessageType.TEXT);
     this.server.to(ctx.roomId!).emit('room:newMessage', {
       id: message.id,
       content: message.content,
@@ -278,10 +260,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     });
   }
   @SubscribeMessage('video:change')
-  async handleVideoChange(
-    @MessageBody() payload: VideoChangePayload,
-    @ConnectedSocket() client: Socket,
-  ) {
+  async handleVideoChange(@MessageBody() payload: VideoChangePayload, @ConnectedSocket() client: Socket) {
     const ctx = this.getContext(client);
     if (!ctx) return;
     const roomId = PayloadValidator.validateRoomId(payload?.roomId);
@@ -300,7 +279,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
         ctx.roomId!,
         ctx.userId,
         `${ctx.nickname} yeni bir video başlattı: ${videoTitle}`,
-        MessageType.VIDEO_CHANGE,
+        MessageType.VIDEO_CHANGE
       );
       this.server.to(ctx.roomId!).emit('room:videoChanged', {
         videoUrl,
@@ -316,10 +295,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     }
   }
   @SubscribeMessage('video:sync')
-  async handleVideoSync(
-    @MessageBody() payload: VideoSyncPayload,
-    @ConnectedSocket() client: Socket,
-  ) {
+  async handleVideoSync(@MessageBody() payload: VideoSyncPayload, @ConnectedSocket() client: Socket) {
     const ctx = this.getContext(client);
     if (!ctx) return;
     const roomId = PayloadValidator.validateRoomId(payload?.roomId);
@@ -341,10 +317,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     client.to(ctx.roomId!).emit('room:videoSync', { state, timestamp });
   }
   @SubscribeMessage('video:requestSync')
-  async handleRequestSync(
-    @MessageBody() payload: RoomPayload,
-    @ConnectedSocket() client: Socket,
-  ) {
+  async handleRequestSync(@MessageBody() payload: RoomPayload, @ConnectedSocket() client: Socket) {
     const ctx = this.getContext(client);
     if (!ctx?.roomId) {
       client.emit('room:error', { message: 'Önce odaya katılmalısın' });
@@ -363,10 +336,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     }
   }
   @SubscribeMessage('room:kick')
-  async handleKickMember(
-    @MessageBody() payload: KickPayload,
-    @ConnectedSocket() client: Socket,
-  ) {
+  async handleKickMember(@MessageBody() payload: KickPayload, @ConnectedSocket() client: Socket) {
     const ctx = this.getContext(client);
     if (!ctx) return;
     const roomId = PayloadValidator.validateRoomId(payload?.roomId);
@@ -386,7 +356,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
       for (const [socketId, data] of this.socketData.entries()) {
         if (data.userId === targetUserId && data.roomId === ctx.roomId) {
           const sockets = await this.server.in(ctx.roomId!).fetchSockets();
-          const targetSocket = sockets.find((s) => s.id === socketId);
+          const targetSocket = sockets.find(s => s.id === socketId);
           if (targetSocket) {
             targetSocket.leave(ctx.roomId!);
             targetSocket.emit('room:kicked', {
@@ -407,12 +377,12 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
         ctx.roomId!,
         ctx.userId,
         `Bir üye oda sahibi tarafından çıkarıldı`,
-        MessageType.SYSTEM,
+        MessageType.SYSTEM
       );
       this.server.to(ctx.roomId!).emit('room:memberLeft', {
         userId: targetUserId,
         kicked: true,
-        memberCount: members.filter((m) => m.isOnline).length,
+        memberCount: members.filter(m => m.isOnline).length,
         members,
       });
       this.logger.log(`[KICK] Owner ${ctx.userId} kicked ${targetUserId} from room ${ctx.roomId}`);
@@ -421,10 +391,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     }
   }
   @SubscribeMessage('room:startVote')
-  async handleStartVote(
-    @MessageBody() payload: VotePayload,
-    @ConnectedSocket() client: Socket,
-  ) {
+  async handleStartVote(@MessageBody() payload: VotePayload, @ConnectedSocket() client: Socket) {
     const ctx = this.getContext(client);
     if (!ctx) return;
     const roomId = PayloadValidator.validateRoomId(payload?.roomId);
@@ -451,10 +418,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     this.logger.log(`[VOTE] ${ctx.nickname} started vote in ${roomId}: ${question}`);
   }
   @SubscribeMessage('room:vote')
-  async handleVote(
-    @MessageBody() payload: VoteActionPayload,
-    @ConnectedSocket() client: Socket,
-  ) {
+  async handleVote(@MessageBody() payload: VoteActionPayload, @ConnectedSocket() client: Socket) {
     const ctx = this.getContext(client);
     if (!ctx) return;
     const roomId = PayloadValidator.validateRoomId(payload?.roomId);
@@ -482,10 +446,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     });
   }
   @SubscribeMessage('room:shareRequest')
-  async handleShareRequest(
-    @MessageBody() payload: ShareRequestPayload,
-    @ConnectedSocket() client: Socket,
-  ) {
+  async handleShareRequest(@MessageBody() payload: ShareRequestPayload, @ConnectedSocket() client: Socket) {
     const ctx = this.getContext(client);
     if (!ctx) return;
     const roomId = PayloadValidator.validateRoomId(payload?.roomId);

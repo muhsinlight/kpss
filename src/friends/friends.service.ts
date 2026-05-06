@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { Friendship, FriendshipStatus } from './entities/friendship.entity';
@@ -15,7 +10,7 @@ export class FriendsService {
     @InjectRepository(Friendship)
     private readonly friendshipRepo: Repository<Friendship>,
     @InjectRepository(User)
-    private readonly userRepo: Repository<User>,
+    private readonly userRepo: Repository<User>
   ) {}
   async ensureNickname(userId: string): Promise<string> {
     const user = await this.userRepo.findOne({ where: { id: userId } });
@@ -48,10 +43,10 @@ export class FriendsService {
     }
     const existing = await this.friendshipRepo
       .createQueryBuilder('f')
-      .where(
-        '(f.requesterId = :rid AND f.addresseeId = :aid) OR (f.requesterId = :aid AND f.addresseeId = :rid)',
-        { rid: requesterId, aid: addressee.id },
-      )
+      .where('(f.requesterId = :rid AND f.addresseeId = :aid) OR (f.requesterId = :aid AND f.addresseeId = :rid)', {
+        rid: requesterId,
+        aid: addressee.id,
+      })
       .getOne();
     if (existing) {
       if (existing.status === FriendshipStatus.ACCEPTED) {
@@ -128,13 +123,13 @@ export class FriendsService {
       .createQueryBuilder('f')
       .leftJoinAndSelect('f.requester', 'requester')
       .leftJoinAndSelect('f.addressee', 'addressee')
-      .where(
-        '(f.requesterId = :uid OR f.addresseeId = :uid) AND f.status = :status',
-        { uid: userId, status: FriendshipStatus.ACCEPTED },
-      )
+      .where('(f.requesterId = :uid OR f.addresseeId = :uid) AND f.status = :status', {
+        uid: userId,
+        status: FriendshipStatus.ACCEPTED,
+      })
       .orderBy('f.updatedAt', 'DESC')
       .getMany();
-    return friendships.map((f) => {
+    return friendships.map(f => {
       const friend = f.requesterId === userId ? f.addressee : f.requester;
       return {
         friendshipId: f.id,
@@ -154,7 +149,7 @@ export class FriendsService {
       .select(['u.id', 'u.nickname', 'u.level'])
       .limit(10)
       .getMany();
-    return users.map((u) => ({
+    return users.map(u => ({
       id: u.id,
       nickname: u.nickname,
       level: u.level,

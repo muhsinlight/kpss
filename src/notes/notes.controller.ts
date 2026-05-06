@@ -1,15 +1,4 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Delete,
-  Body,
-  Param,
-  UseGuards,
-  Req,
-  Res,
-  HttpStatus,
-} from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, UseGuards, Req, Res, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
 import { NotesService } from './notes.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -29,13 +18,18 @@ export class NotesController {
     @Res() res: Response,
     @UploadedFile() file: Express.Multer.File,
     @Body('title') title: string,
-    @Body('folderId') folderId?: string,
+    @Body('folderId') folderId?: string
   ) {
     try {
       if (!file) {
         return errorResponse(res, 'Ses dosyası yüklenmedi');
       }
-      const note = await this.notesService.createVoiceNote(req.user, file, title || `Sesli Not ${new Date().toLocaleString()}`, folderId);
+      const note = await this.notesService.createVoiceNote(
+        req.user,
+        file,
+        title || `Sesli Not ${new Date().toLocaleString()}`,
+        folderId
+      );
       return successResponse(res, note, 'Sesli not başarıyla kaydedildi', HttpStatus.CREATED);
     } catch (error: any) {
       return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
@@ -43,7 +37,12 @@ export class NotesController {
   }
 
   @Post('folders')
-  async createFolder(@Req() req: any, @Res() res: Response, @Body('name') name: string, @Body('parentId') parentId?: string) {
+  async createFolder(
+    @Req() req: any,
+    @Res() res: Response,
+    @Body('name') name: string,
+    @Body('parentId') parentId?: string
+  ) {
     try {
       const folder = await this.notesService.createFolder(req.user, name, parentId);
       return successResponse(res, folder, 'Klasör oluşturuldu', HttpStatus.CREATED);
@@ -74,15 +73,25 @@ export class NotesController {
 
   @Post()
   async createNote(
-    @Req() req: any, 
-    @Res() res: Response, 
-    @Body('title') title: string, 
-    @Body('content') content: string, 
+    @Req() req: any,
+    @Res() res: Response,
+    @Body('title') title: string,
+    @Body('content') content: string,
     @Body('folderId') folderId: string
   ) {
     try {
       const note = await this.notesService.createNote(req.user, folderId, title, content);
       return successResponse(res, note, 'Not oluşturuldu', HttpStatus.CREATED);
+    } catch (error: any) {
+      return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Get()
+  async listNotes(@Req() req: any, @Res() res: Response) {
+    try {
+      const notes = await this.notesService.getMyNotes(req.user.id);
+      return successResponse(res, notes, 'Not listesi');
     } catch (error: any) {
       return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
     }
@@ -109,7 +118,12 @@ export class NotesController {
   }
 
   @Post('import')
-  async importNote(@Req() req: any, @Res() res: Response, @Body('shareCode') shareCode: string, @Body('folderId') folderId?: string) {
+  async importNote(
+    @Req() req: any,
+    @Res() res: Response,
+    @Body('shareCode') shareCode: string,
+    @Body('folderId') folderId?: string
+  ) {
     try {
       const note = await this.notesService.importNote(req.user, shareCode, folderId);
       return successResponse(res, note, 'Not başarıyla içe aktarıldı');

@@ -13,7 +13,7 @@ export class OcrService {
         throw new Error(`File not found: ${imagePath}`);
       }
       const fileStat = fs.statSync(imagePath);
-      const MAX_FILE_SIZE = 10 * 1024 * 1024; 
+      const MAX_FILE_SIZE = 10 * 1024 * 1024;
       if (fileStat.size > MAX_FILE_SIZE) {
         throw new Error(`File too large (${(fileStat.size / 1024 / 1024).toFixed(1)}MB). Maximum allowed: 10MB.`);
       }
@@ -30,13 +30,19 @@ export class OcrService {
   private getMimeType(filePath: string): string {
     const ext = path.extname(filePath).toLowerCase();
     switch (ext) {
-      case '.png': return 'image/png';
+      case '.png':
+        return 'image/png';
       case '.jpeg':
-      case '.jpg': return 'image/jpeg';
-      case '.webp': return 'image/webp';
-      case '.heic': return 'image/heic';
-      case '.heif': return 'image/heif';
-      default: return 'image/jpeg';
+      case '.jpg':
+        return 'image/jpeg';
+      case '.webp':
+        return 'image/webp';
+      case '.heic':
+        return 'image/heic';
+      case '.heif':
+        return 'image/heif';
+      default:
+        return 'image/jpeg';
     }
   }
 }

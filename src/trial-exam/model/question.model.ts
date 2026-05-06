@@ -8,7 +8,7 @@ export class Question {
   id!: string;
   @Column()
   content!: string;
-  @OneToMany(() => Option, (option) => option.question, { cascade: true })
+  @OneToMany(() => Option, option => option.question, { cascade: true })
   options!: Option[];
   @Column({ nullable: true })
   correctAnswer?: string;

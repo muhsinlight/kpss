@@ -14,4 +14,4 @@ export class UsersService {
   updatePassword(id: string, passwordHash: string) {
     return this.repo.update(id, { password: passwordHash });
   }
-}
+}

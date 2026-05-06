@@ -21,7 +21,7 @@ async function bootstrap() {
   const adminEmail = 'admin@kpss.com';
   const adminPassword = '123';
   let admin = await usersService.findByUsername(adminEmail);
-  
+
   if (!admin) {
     console.log('Creating admin user...');
     await authService.register({
@@ -30,9 +30,9 @@ async function bootstrap() {
     });
     admin = await usersService.findByUsername(adminEmail);
     if (admin) {
-        admin.role = 'ADMIN';
-        admin.nickname = 'Baş Asistan';
-        await userRepo.save(admin);
+      admin.role = 'ADMIN';
+      admin.nickname = 'Baş Asistan';
+      await userRepo.save(admin);
     }
     console.log(`Admin created: ${adminEmail}`);
   } else {
@@ -52,10 +52,10 @@ async function bootstrap() {
       });
       user = await usersService.findByUsername(email);
       if (user) {
-          user.xp = Math.floor(Math.random() * 5000) + 500;
-          user.level = Math.floor(user.xp / 1000) + 1;
-          user.nickname = generateNickname();
-          await userRepo.save(user);
+        user.xp = Math.floor(Math.random() * 5000) + 500;
+        user.level = Math.floor(user.xp / 1000) + 1;
+        user.nickname = generateNickname();
+        await userRepo.save(user);
       }
       console.log(`Dummy user created: ${email} (${user?.nickname})`);
     }
@@ -76,9 +76,8 @@ async function bootstrap() {
         const room = studyRoomRepo.create({
           ...roomData,
           createdBy: admin,
-          currentVideoUrl: roomData.category === RoomCategory.GENEL_KULTUR 
-              ? 'https://www.youtube.com/watch?v=Qa8A0qjh27Y' 
-              : undefined
+          currentVideoUrl:
+            roomData.category === RoomCategory.GENEL_KULTUR ? 'https://www.youtube.com/watch?v=Qa8A0qjh27Y' : undefined,
         });
         await studyRoomRepo.save(room);
         console.log(`Room created: ${roomData.name}`);

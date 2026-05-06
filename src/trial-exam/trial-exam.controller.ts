@@ -9,7 +9,7 @@ import { ExamResult } from './interfaces/exam-result.interface';
 export class TrialExamController {
   constructor(
     private readonly trialExamService: TrialExamService,
-    private readonly auditService: AuditService,
+    private readonly auditService: AuditService
   ) {}
   @Post()
   create(@Body() createTrialExamDto: CreateTrialExamDto): Promise<TrialExam> {
@@ -28,7 +28,7 @@ export class TrialExamController {
   async evaluate(
     @Param('id', ParseIntPipe) id: number,
     @Body() submitExamDto: SubmitExamDto,
-    @Req() req: any,
+    @Req() req: any
   ): Promise<ExamResult> {
     const result = await this.trialExamService.evaluateExam(id, submitExamDto.answers, req.user);
     await this.auditService.logAction('EXAM_SUBMISSION', req.user?.sub?.toString(), {
@@ -41,10 +41,7 @@ export class TrialExamController {
   }
   @UseGuards(JwtAuthGuard)
   @Post('import-from-json')
-  async importFromJson(
-    @Body() importDto: ImportJsonExamDto,
-    @Req() req: any,
-  ): Promise<TrialExam> {
+  async importFromJson(@Body() importDto: ImportJsonExamDto, @Req() req: any): Promise<TrialExam> {
     const exam = await this.trialExamService.importExamFromJson(
       importDto.name,
       importDto.lesson,

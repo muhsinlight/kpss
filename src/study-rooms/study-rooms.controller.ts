@@ -1,16 +1,4 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Delete,
-  Body,
-  Param,
-  Query,
-  UseGuards,
-  Req,
-  Res,
-  HttpStatus,
-} from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, Query, UseGuards, Req, Res, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
 import { StudyRoomsService } from './study-rooms.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -30,11 +18,7 @@ export class StudyRoomsController {
     }
   }
   @Get()
-  async listRooms(
-    @Res() res: Response,
-    @Query('category') category?: string,
-    @Query('topic') topic?: string,
-  ) {
+  async listRooms(@Res() res: Response, @Query('category') category?: string, @Query('topic') topic?: string) {
     try {
       const rooms = await this.studyRoomsService.listRooms(category, topic);
       return successResponse(res, rooms, 'Oda listesi');
@@ -56,7 +40,7 @@ export class StudyRoomsController {
   async getMessages(@Res() res: Response, @Param('id') id: string) {
     try {
       const messages = await this.studyRoomsService.getMessages(id, 50);
-      const mapped = messages.map((m) => ({
+      const mapped = messages.map(m => ({
         id: m.id,
         content: m.content,
         type: m.type,

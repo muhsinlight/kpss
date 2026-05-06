@@ -22,7 +22,7 @@ export class UserNote {
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
   user!: User;
 
-  @ManyToOne(() => NoteFolder, (folder) => folder.notes, { nullable: true, onDelete: 'SET NULL' })
+  @ManyToOne(() => NoteFolder, folder => folder.notes, { nullable: true, onDelete: 'SET NULL' })
   folder!: NoteFolder;
 
   @Index({ unique: true })

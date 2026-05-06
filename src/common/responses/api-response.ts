@@ -12,11 +12,7 @@ export class ApiResponse<T = any> {
     this.httpStatus = httpStatus;
     return this;
   }
-  error(
-    message: string = 'Bir hata oluştu',
-    httpStatus: number = HttpStatus.BAD_REQUEST,
-    errorDetails?: any,
-  ): this {
+  error(message: string = 'Bir hata oluştu', httpStatus: number = HttpStatus.BAD_REQUEST, errorDetails?: any): this {
     this.status = 'error';
     this.message = message;
     this.httpStatus = httpStatus;
@@ -31,8 +27,8 @@ export class ApiResponse<T = any> {
     const base = {
       status: this.status,
       message: this.message,
-      timestamp: new Date().toISOString(), 
-      httpStatus: this.httpStatus, 
+      timestamp: new Date().toISOString(),
+      httpStatus: this.httpStatus,
     };
     if (this.status === 'error') {
       return {

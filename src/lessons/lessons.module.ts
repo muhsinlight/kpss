@@ -10,13 +10,9 @@ import { LessonsController } from './lessons.controller';
 import { StorageModule } from '../storage/storage.module';
 import { AudioService } from './audio.service';
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Lesson, Topic, MathTopic, Question]), 
-    ChatModule,
-    StorageModule
-  ],
+  imports: [TypeOrmModule.forFeature([Lesson, Topic, MathTopic, Question]), ChatModule, StorageModule],
   controllers: [LessonsController],
   providers: [LessonsService, AudioService],
   exports: [LessonsService],
 })
-export class LessonsModule {}
+export class LessonsModule {}

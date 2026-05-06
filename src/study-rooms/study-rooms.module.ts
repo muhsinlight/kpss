@@ -8,10 +8,7 @@ import { StudyRoomsController } from './study-rooms.controller';
 import { StudyRoomsGateway } from './study-rooms.gateway';
 import { AuthModule } from '../auth/auth.module';
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([StudyRoom, RoomMember, RoomMessage]),
-    AuthModule,
-  ],
+  imports: [TypeOrmModule.forFeature([StudyRoom, RoomMember, RoomMessage]), AuthModule],
   controllers: [StudyRoomsController],
   providers: [StudyRoomsService, StudyRoomsGateway],
   exports: [StudyRoomsService],

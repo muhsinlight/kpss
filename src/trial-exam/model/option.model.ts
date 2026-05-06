@@ -8,6 +8,6 @@ export class Option {
   content!: string;
   @Column()
   label!: string;
-  @ManyToOne(() => Question, (question) => question.options, { onDelete: 'CASCADE' })
+  @ManyToOne(() => Question, question => question.options, { onDelete: 'CASCADE' })
   question!: Question;
 }

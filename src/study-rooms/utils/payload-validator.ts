@@ -16,7 +16,8 @@ export class PayloadValidator {
   static validateVideoUrl(url: any): string | null {
     if (!url || typeof url !== 'string') return null;
     const trimmed = url.trim();
-    const youtubeRegex = /^(https?:\/\/)?(www\.)?(youtube\.com\/(watch\?v=|embed\/|shorts\/)|youtu\.be\/)[a-zA-Z0-9_-]+/;
+    const youtubeRegex =
+      /^(https?:\/\/)?(www\.)?(youtube\.com\/(watch\?v=|embed\/|shorts\/)|youtu\.be\/)[a-zA-Z0-9_-]+/;
     if (!youtubeRegex.test(trimmed)) return null;
     if (trimmed.length > 500) return null;
     return trimmed;
@@ -29,7 +30,7 @@ export class PayloadValidator {
   }
   static validateTimestamp(timestamp: any): number | null {
     if (typeof timestamp !== 'number' || isNaN(timestamp)) return null;
-    if (timestamp < 0 || timestamp > 86400) return null; 
+    if (timestamp < 0 || timestamp > 86400) return null;
     return timestamp;
   }
   static validateVideoState(state: any): 'PLAYING' | 'PAUSED' | null {

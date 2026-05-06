@@ -13,13 +13,13 @@ export class NoteFolder {
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
   user!: User;
 
-  @ManyToOne(() => NoteFolder, (folder) => folder.children, { nullable: true, onDelete: 'CASCADE' })
+  @ManyToOne(() => NoteFolder, folder => folder.children, { nullable: true, onDelete: 'CASCADE' })
   parent!: NoteFolder;
 
-  @OneToMany(() => NoteFolder, (folder) => folder.parent)
+  @OneToMany(() => NoteFolder, folder => folder.parent)
   children!: NoteFolder[];
 
-  @OneToMany(() => UserNote, (note) => note.folder)
+  @OneToMany(() => UserNote, note => note.folder)
   notes!: UserNote[];
 
   @CreateDateColumn()

@@ -1,16 +1,4 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Delete,
-  Body,
-  Param,
-  Query,
-  UseGuards,
-  Req,
-  Res,
-  HttpStatus,
-} from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, Query, UseGuards, Req, Res, HttpStatus } from '@nestjs/common';
 import { Response } from 'express';
 import { FriendsService } from './friends.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -80,7 +68,7 @@ export class FriendsController {
   async getPendingRequests(@Req() req: any, @Res() res: Response) {
     try {
       const requests = await this.friendsService.getPendingRequests(req.user.sub);
-      const mapped = requests.map((r) => ({
+      const mapped = requests.map(r => ({
         friendshipId: r.id,
         from: {
           id: r.requester.id,

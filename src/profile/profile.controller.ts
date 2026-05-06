@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpStatus,
-  Param,
-  Put,
-  Req,
-  Res,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpStatus, Param, Put, Req, Res, UseGuards } from '@nestjs/common';
 import { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { successResponse, errorResponse } from '../common/utils/response';
@@ -28,11 +18,7 @@ export class ProfileController {
     }
   }
   @Put('me')
-  async updateMyProfile(
-    @Req() req: any,
-    @Res() res: Response,
-    @Body() dto: UpdateProfileDto,
-  ) {
+  async updateMyProfile(@Req() req: any, @Res() res: Response, @Body() dto: UpdateProfileDto) {
     try {
       const profile = await this.profileService.update(req.user.sub, dto);
       return successResponse(res, profile, 'Profil güncellendi');

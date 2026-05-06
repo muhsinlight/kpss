@@ -9,7 +9,7 @@ import { successResponse, errorResponse } from '../common/utils/response';
 export class UsersController {
   constructor(
     private usersService: UsersService,
-    private auditService: AuditService,
+    private auditService: AuditService
   ) {}
   @UseGuards(JwtAuthGuard)
   @Get('me')

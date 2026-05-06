@@ -1,15 +1,6 @@
-import {
-  Injectable,
-  Logger,
-  InternalServerErrorException,
-} from '@nestjs/common';
+import { Injectable, Logger, InternalServerErrorException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  S3Client,
-  PutObjectCommand,
-  ListObjectsV2Command,
-  GetObjectCommand,
-} from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, ListObjectsV2Command, GetObjectCommand } from '@aws-sdk/client-s3';
 import { Readable } from 'stream';
 @Injectable()
 export class R2StorageService {
@@ -33,11 +24,7 @@ export class R2StorageService {
       },
     });
   }
-  async uploadFile(
-    fileBuffer: Buffer,
-    fileName: string,
-    contentType: string,
-  ): Promise<string> {
+  async uploadFile(fileBuffer: Buffer, fileName: string, contentType: string): Promise<string> {
     try {
       await this.s3.send(
         new PutObjectCommand({
@@ -45,7 +32,7 @@ export class R2StorageService {
           Key: fileName,
           Body: fileBuffer,
           ContentType: contentType,
-        }),
+        })
       );
       return this.buildFileUrl(fileName);
     } catch (error: any) {
@@ -58,11 +45,9 @@ export class R2StorageService {
         new ListObjectsV2Command({
           Bucket: this.bucketName,
           Prefix: prefix,
-        }),
+        })
       );
-      return (response.Contents ?? [])
-        .map((item) => item.Key)
-        .filter((key): key is string => Boolean(key));
+      return (response.Contents ?? []).map(item => item.Key).filter((key): key is string => Boolean(key));
     } catch (error: any) {
       this.handleError('list', prefix, error);
     }
@@ -73,7 +58,7 @@ export class R2StorageService {
         new GetObjectCommand({
           Bucket: this.bucketName,
           Key: key,
-        }),
+        })
       );
       if (!response.Body) {
         throw new InternalServerErrorException('File body is empty');
@@ -101,8 +86,6 @@ export class R2StorageService {
   }
   private handleError(action: string, target: string, error: any): never {
     this.logger.error(`R2 ${action} failed for ${target}`, error?.stack || error);
-    throw new InternalServerErrorException(
-      `R2 ${action} operation failed`,
-    );
+    throw new InternalServerErrorException(`R2 ${action} operation failed`);
   }
 }

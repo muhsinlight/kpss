@@ -5,7 +5,7 @@ import { ProfileService } from '../profile/profile.service';
 export class ChatService {
   constructor(
     private readonly geminiService: GeminiService,
-    @Optional() private readonly profileService: ProfileService,
+    @Optional() private readonly profileService: ProfileService
   ) {}
   async canJoinRoom(userId: string, roomId: string): Promise<boolean> {
     if (roomId.startsWith('ai_')) {
@@ -18,9 +18,7 @@ export class ChatService {
     if (userId && this.profileService) {
       profileContext = await this.profileService.getChatContext(userId);
     }
-    const enrichedPrompt = profileContext
-      ? `${profileContext}\n\nKullanıcı mesajı: ${prompt}`
-      : prompt;
+    const enrichedPrompt = profileContext ? `${profileContext}\n\nKullanıcı mesajı: ${prompt}` : prompt;
     const response = await this.geminiService.generateResponse(enrichedPrompt);
     return {
       reply: response.text,

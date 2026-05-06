@@ -1,88 +1,93 @@
-# 🚀 KPSS Asistanı Backend Projesi
+# KPSS Backend
 
-Bu proje, KPSS (Kamu Personeli Seçme Sınavı) hazırlık öğrencileri için geliştirilmiş, **yapay zeka destekli** kapsamlı bir backend uygulamasıdır. NestJS framework'ü ve PostgreSQL veritabanı kullanılarak modern mimari prensipleriyle geliştirilmiştir.
+KPSS odakli bir egitim uygulamasinin NestJS tabanli backend servisidir. Proje; soru cozum, OCR, deneme sinavi, notlar, oyunlastirma, sohbet ve canli calisma odalari gibi modulleri tek API altinda toplar.
 
----
+## Ozellikler
 
-## ✨ Temel Özellikler
+- JWT tabanli kimlik dogrulama ve yetkilendirme
+- PostgreSQL + TypeORM ile kalici veri yonetimi
+- Socket.IO ile gercek zamanli sohbet ve oda etkilesimi
+- AI destekli cozum ve denetim akislar (Gemini)
+- OCR ve TTS entegrasyonlari
+- Notlar, pomodoro, istatistik ve oyunlastirma modulleri
 
-### 1. 🤖 Yapay Zeka Çözüm ve Kalite Denetimi
-- **AI Solver (Önbellekli):** Zorlanılan soruları Gemini AI ile adım adım çözer. Çözümler veritabanında saklanır (Cache).
-- **AI Quality Audit:** Veritabanındaki soruları otomatik olarak tarar; OCR hatalarını, yarım kalmış metinleri ve reklam içeriklerini tespit ederek temizler.
-- **RAG Desteği:** Matematik sorularında benzer çözümleri bularak AI'ya bağlam sağlar.
+## Teknoloji Yigini
 
-### 2. 👥 Sosyal Çalışma ve Etkileşim
-- **Sosyal Çalışma Odaları:** Socket.io ile gerçek zamanlı, **YouTube video senkronizasyonlu** ve sohbet destekli çalışma alanları.
-- **Arkadaşlık Sistemi:** Rastgele takma isimler (**Nicknames**) ile anonim veya arkadaş tabanlı çalışma ağı.
-- **Liderlik Tablosu:** XP ve Seviye sistemi ile kullanıcılar arası tatlı rekabet.
+- `NestJS`
+- `TypeORM`
+- `PostgreSQL` (`pg`)
+- `Socket.IO`
+- `Passport JWT`
+- `@google/generative-ai`
+- `@google-cloud/text-to-speech`
+- `@aws-sdk/client-s3`
 
-### 3. 📝 Deneme Sınavı ve Hızlandırılmış Testler
-- **Hızlı Pratik:** 20 soruluk hızlandırılmış denemeler.
-- **Otomatik Değerlendirme:** 4 yanlış 1 doğruyu götürür hesaplaması ve konu bazlı başarı takibi.
-- **Veri Aktarımı:** JSON formatındaki sınavlardan otomatik soru içe aktarma.
+## Proje Yapisi
 
-### 4. 🎮 Oyunlaştırma ve Araçlar
-- **XP ve Seviye:** Çözülen her soru ve tamamlanan oda süresi ile tecrübe puanı kazanımı.
-- **Sesli Notlar:** Konu özetlerini Google TTS ile dinlenebilir ses dosyalarına dönüştürme.
-- **Pomodoro:** Dahili odaklanma zamanlayıcısı.
+Temel moduller:
 
----
+- `auth`, `users`, `profile`
+- `lessons`, `quiz`, `trial-exam`, `math-questions`
+- `ai-solver`, `ocr`, `audit`
+- `notes`, `pomodoro`, `stats`, `gamification`
+- `chat`, `friends`, `study-rooms`
+- `storage`, `database`, `config`, `common`
 
-## 🛠 Teknolojiler
+Ana modul kaydi `src/app.module.ts` icinde yapilir.
 
-- **Backend:** NestJS (TypeScript)
-- **Veritabanı:** PostgreSQL + TypeORM
-- **Yapay Zeka:** Google Gemini AI
-- **Gerçek Zamanlı:** Socket.io (WebSockets)
-- **Depolama:** AWS S3 (Medya dosyaları için)
-- **Seslendirme:** Google Cloud Text-to-Speech
+## Kurulum
 
----
-
-## ⚙️ Kurulum ve Çalıştırma
-
-### 1. Bağımlılıkları Yükleyin
 ```bash
 npm install
 ```
 
-### 2. Ortam Değişkenlerini Ayarlayın
-`.env` dosyasını oluşturun ve gerekli API anahtarlarını ekleyin (Gemini, Database, AWS).
+## Ortam Degiskenleri
 
-### 3. Veritabanını Hazırlayın (Seed)
-Başlangıç verilerini (Admin, Örnek Odalar, Test Kullanıcıları) yüklemek için:
+Proje calismasi icin bir `.env` dosyasi gerekir. Kullanilan alanlar modullere gore degisir, tipik olarak:
+
+- Veritabani baglanti bilgileri
+- JWT secret ve sure ayarlari
+- Google AI / TTS anahtarlari
+- S3/R2 baglanti bilgileri
+
+## Gelistirme
+
 ```bash
+# Gelistirme modu
+npm run start:dev
+
+# Uretim build
+npm run build
+
+# Uretim calistirma
+npm run start:prod
+```
+
+## Test ve Kod Kalitesi
+
+```bash
+# Unit test
+npm run test
+
+# Coverage
+npm run test:cov
+
+# E2E test
+npm run test:e2e
+
+# Lint
+npm run lint
+```
+
+## Diger Scriptler
+
+```bash
+# OCR benchmark
+npm run test:ocr
+
+# Ses dosyasi uretimi
+npm run generate:audio
+
+# Seed
 npm run seed
 ```
-
-### 4. Uygulamayı Başlatın
-```bash
-# Geliştirme modu
-npm run start:dev
-```
-
----
-
-## 📂 Önemli Scriptler
-
-| Komut | Açıklama |
-| :--- | :--- |
-| `npm run seed` | Veritabanını örnek verilerle doldurur. |
-| `npx ts-node src/scripts/ai-quality-audit.ts` | AI ile soru kalite kontrolü yapar. |
-| `npm run generate:audio` | Tüm konu notları için ses dosyaları oluşturur. |
-| `npx ts-node src/scripts/import-yearly-kpss.ts` | Yıllık KPSS sorularını içe aktarır. |
-
----
-
-## 🏗 Proje Yapısı
-
-- `src/ai-solver` - AI çözüm ve önbellekleme.
-- `src/study-rooms` - Gerçek zamanlı oda ve video senkronizasyonu.
-- `src/gamification` - XP, Seviye ve Liderlik tablosu mantığı.
-- `src/trial-exam` - Sınav ve soru yönetimi.
-- `src/scripts` - Bakım ve veri yönetim scriptleri.
-
----
-
-*Geliştirmeye devam ediyoruz... 🛠️*
-

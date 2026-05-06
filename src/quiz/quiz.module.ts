@@ -8,10 +8,7 @@ import { Question } from '../trial-exam/model/question.model';
 import { MathQuestion } from '../math-questions/entities/math-question.entity';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([UserTopicPerformance, Question, MathQuestion]),
-    ChatModule
-  ],
+  imports: [TypeOrmModule.forFeature([UserTopicPerformance, Question, MathQuestion]), ChatModule],
   providers: [QuizService],
   controllers: [QuizController],
   exports: [QuizService],

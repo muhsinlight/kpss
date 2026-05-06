@@ -15,13 +15,10 @@ import { R2StorageService } from '../storage/r2-storage.service';
 export class LessonsController {
   constructor(
     private readonly lessonsService: LessonsService,
-    private readonly r2StorageService: R2StorageService,
+    private readonly r2StorageService: R2StorageService
   ) {}
   @Get('topic/:id/note')
-  async getTopicNote(
-    @Param('id', ParseIntPipe) id: number,
-    @Query('forceAi') forceAi?: string,
-  ) {
+  async getTopicNote(@Param('id', ParseIntPipe) id: number, @Query('forceAi') forceAi?: string) {
     return this.lessonsService.getTopicNoteWithAI(id, this.parseBoolean(forceAi));
   }
   @Get('topic/:id/audio')
@@ -60,7 +57,7 @@ export class LessonsController {
     }
     if (url.includes('.cloudflarestorage.com/')) {
       const parts = url.split('.com/')[1].split('/');
-      parts.shift(); 
+      parts.shift();
       return parts.join('/');
     }
     return url;

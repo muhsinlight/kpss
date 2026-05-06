@@ -27,7 +27,7 @@ export class LessonsService implements OnModuleInit {
   async getTopicAudio(topicId: number) {
     let topic: any = await this.topicRepository.findOne({ where: { id: topicId } });
     if (!topic) {
-        topic = await this.mathTopicRepository.findOne({ where: { id: topicId } });
+      topic = await this.mathTopicRepository.findOne({ where: { id: topicId } });
     }
     if (!topic) throw new NotFoundException('Konu bulunamadı');
     if (topic.audioUrl) return { audioUrl: topic.audioUrl };
@@ -37,9 +37,9 @@ export class LessonsService implements OnModuleInit {
     const audioUrl = await this.audioService.generateAndUploadAudio(noteContent, fileName);
     topic.audioUrl = audioUrl;
     if (topic instanceof Topic) {
-        await this.topicRepository.save(topic);
+      await this.topicRepository.save(topic);
     } else {
-        await this.mathTopicRepository.save(topic);
+      await this.mathTopicRepository.save(topic);
     }
     return { audioUrl };
   }
@@ -49,10 +49,10 @@ export class LessonsService implements OnModuleInit {
       relations: ['lesson'],
     });
     if (!topic) {
-        topic = await this.mathTopicRepository.findOne({
-            where: { id: topicId },
-            relations: ['lesson'],
-        });
+      topic = await this.mathTopicRepository.findOne({
+        where: { id: topicId },
+        relations: ['lesson'],
+      });
     }
     if (!topic) {
       throw new NotFoundException('Konu bulunamadı');
@@ -85,26 +85,26 @@ export class LessonsService implements OnModuleInit {
       };
     }
     if (topic instanceof Topic) {
-        topic.note = generatedNote;
-        topic.lastGeneratedAt = new Date();
-        let verification: { isVerified: boolean; feedback?: string } = { isVerified: false };
-        try {
-          verification = await this.geminiService.verifyNote(topic.name, generatedNote);
-        } catch (e: any) {
-          this.logger.warn(`Note verification skipped for "${topic.name}": ${e?.message}`);
-        }
-        topic.isVerified = verification.isVerified;
-        topic.aiFeedback = verification.feedback;
-        try {
-          topic.practiceQuestion = await this.genQuestionForTopic(topic.name);
-        } catch (e: any) {
-          this.logger.warn(`Practice question skipped for "${topic.name}": ${e?.message}`);
-          topic.practiceQuestion = undefined;
-        }
-        return this.topicRepository.save(topic);
+      topic.note = generatedNote;
+      topic.lastGeneratedAt = new Date();
+      let verification: { isVerified: boolean; feedback?: string } = { isVerified: false };
+      try {
+        verification = await this.geminiService.verifyNote(topic.name, generatedNote);
+      } catch (e: any) {
+        this.logger.warn(`Note verification skipped for "${topic.name}": ${e?.message}`);
+      }
+      topic.isVerified = verification.isVerified;
+      topic.aiFeedback = verification.feedback;
+      try {
+        topic.practiceQuestion = await this.genQuestionForTopic(topic.name);
+      } catch (e: any) {
+        this.logger.warn(`Practice question skipped for "${topic.name}": ${e?.message}`);
+        topic.practiceQuestion = undefined;
+      }
+      return this.topicRepository.save(topic);
     } else {
-        topic.definition = generatedNote;
-        return this.mathTopicRepository.save(topic);
+      topic.definition = generatedNote;
+      return this.mathTopicRepository.save(topic);
     }
   }
   private async genQuestionForTopic(topicName: string) {
@@ -119,10 +119,10 @@ export class LessonsService implements OnModuleInit {
     const lesson = await this.lessonRepository.findOne({ where: { id: lessonId } });
     if (!lesson) throw new NotFoundException('Ders bulunamadı');
     if (lesson.key === KpssLesson.Matematik || lesson.key === KpssLesson.Geometri) {
-        return this.mathTopicRepository.find({
-            where: { lesson: { id: lessonId } },
-            order: { topicOrder: 'ASC' },
-        });
+      return this.mathTopicRepository.find({
+        where: { lesson: { id: lessonId } },
+        order: { topicOrder: 'ASC' },
+      });
     }
     return this.topicRepository.find({
       where: { lesson: { id: lessonId } },
@@ -186,4 +186,4 @@ export class LessonsService implements OnModuleInit {
       await this.topicRepository.save(topicEntities);
     }
   }
-}
+}

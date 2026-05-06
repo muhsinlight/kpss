@@ -14,7 +14,7 @@ export class QuizService {
     @InjectRepository(Question)
     private readonly questionRepo: Repository<Question>,
     @InjectRepository(MathQuestion)
-    private readonly mathQuestionRepo: Repository<MathQuestion>,
+    private readonly mathQuestionRepo: Repository<MathQuestion>
   ) {}
 
   async getAdaptiveQuiz(userId: string): Promise<any[]> {
@@ -24,7 +24,7 @@ export class QuizService {
       take: 3,
     });
 
-    let questions: any[] = [];
+    const questions: any[] = [];
     if (weakTopics.length > 0) {
       for (const topicStat of weakTopics) {
         const topicQuestions = await this.questionRepo
@@ -35,7 +35,7 @@ export class QuizService {
           .orderBy('RANDOM()')
           .take(1)
           .getMany();
-        
+
         questions.push(...topicQuestions);
       }
     }
@@ -43,25 +43,23 @@ export class QuizService {
     const remainingCount = 5 - questions.length;
     if (remainingCount > 0) {
       const excludedIds = questions.map(q => q.id).filter(id => id !== undefined);
-      
+
       const randomQuestions = await this.questionRepo
-          .createQueryBuilder('q')
-          .leftJoinAndSelect('q.options', 'options')
-          .where(excludedIds.length > 0 ? 'q.id NOT IN (:...ids)' : '1=1', { ids: excludedIds })
-          .orderBy('RANDOM()')
-          .take(remainingCount)
-          .getMany();
-      
+        .createQueryBuilder('q')
+        .leftJoinAndSelect('q.options', 'options')
+        .where(excludedIds.length > 0 ? 'q.id NOT IN (:...ids)' : '1=1', { ids: excludedIds })
+        .orderBy('RANDOM()')
+        .take(remainingCount)
+        .getMany();
+
       questions.push(...randomQuestions);
     }
-
 
     return questions.sort(() => Math.random() - 0.5);
   }
 
   async submitResult(userId: string, results: { questionId: string; isCorrect: boolean }[]) {
     for (const res of results) {
-   
       const q = await this.questionRepo.findOne({ where: { id: res.questionId } });
       if (!q) continue;
 
@@ -80,10 +78,10 @@ export class QuizService {
 
       if (res.isCorrect) {
         performance.correctCount += 1;
-        performance.performanceScore += 5; 
+        performance.performanceScore += 5;
       } else {
         performance.wrongCount += 1;
-        performance.performanceScore -= 10; 
+        performance.performanceScore -= 10;
       }
 
       performance.updatedAt = new Date();

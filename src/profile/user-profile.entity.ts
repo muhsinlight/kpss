@@ -8,15 +8,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { User } from '../users/user.entity';
-export type TargetExam =
-  | 'KPSS_GENEL'
-  | 'KPSS_AB'
-  | 'KPSS_EGITIM'
-  | 'DGS'
-  | 'YKS'
-  | 'ALES'
-  | 'YDS'
-  | 'DIGER';
+export type TargetExam = 'KPSS_GENEL' | 'KPSS_AB' | 'KPSS_EGITIM' | 'DGS' | 'YKS' | 'ALES' | 'YDS' | 'DIGER';
 export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
 @Entity('user_profile')
 export class UserProfile {

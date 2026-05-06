@@ -1,14 +1,6 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  ManyToOne,
-  CreateDateColumn,
-  JoinColumn,
-  OneToMany,
-} from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, CreateDateColumn, JoinColumn, OneToMany } from 'typeorm';
 import { User } from '../../users/user.entity';
-import { RoomMember } from './room-member.entity'; 
+import { RoomMember } from './room-member.entity';
 import { RoomMessage } from './room-message.entity';
 export enum RoomCategory {
   GENEL_YETENEK = 'GENEL_YETENEK',
@@ -50,9 +42,9 @@ export class StudyRoom {
   videoTimestamp: number = 0;
   @Column({ type: 'timestamp', nullable: true })
   videoUpdatedAt?: Date;
-  @OneToMany(() => RoomMember, (member) => member.room, { cascade: true })
+  @OneToMany(() => RoomMember, member => member.room, { cascade: true })
   members!: RoomMember[];
-  @OneToMany(() => RoomMessage, (message) => message.room, { cascade: true })
+  @OneToMany(() => RoomMessage, message => message.room, { cascade: true })
   messages!: RoomMessage[];
   @CreateDateColumn()
   createdAt!: Date;

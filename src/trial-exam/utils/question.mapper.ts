@@ -7,11 +7,11 @@ export class QuestionMapper {
       id: `m_${mq.id}`,
       content: mq.questionText,
       options: mq.options,
-      correctAnswer: mq.correctAnswer || "A",
+      correctAnswer: mq.correctAnswer || 'A',
       lesson: KpssLesson.Matematik,
-      year: mq.year?.toString() || "",
+      year: mq.year?.toString() || '',
       topic: mq.category,
-      isOriginal: true
+      isOriginal: true,
     };
   }
   static getLessonByNumber(lesson: KpssLesson, questionNumber: number): KpssLesson {

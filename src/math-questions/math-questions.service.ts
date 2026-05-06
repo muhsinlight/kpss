@@ -10,7 +10,7 @@ export class MathQuestionsService {
   private readonly logger = new Logger(MathQuestionsService.name);
   constructor(
     @InjectRepository(MathQuestion)
-    private readonly mathQuestionRepository: Repository<MathQuestion>,
+    private readonly mathQuestionRepository: Repository<MathQuestion>
   ) {}
   async findAll() {
     return this.mathQuestionRepository.find({
@@ -18,8 +18,7 @@ export class MathQuestionsService {
     });
   }
   async importFromFiles() {
-    const files = fs.readdirSync(process.cwd())
-      .filter(file => file.startsWith('math_') && file.endsWith('.json'));
+    const files = fs.readdirSync(process.cwd()).filter(file => file.startsWith('math_') && file.endsWith('.json'));
     let totalImported = 0;
     for (const fileName of files) {
       const filePath = path.join(process.cwd(), fileName);
@@ -36,9 +35,9 @@ export class MathQuestionsService {
           });
           const cleanedOptions: Record<string, string> = {};
           if (q.secenekler) {
-              Object.keys(q.secenekler).forEach(key => {
-                  cleanedOptions[key] = cleanMathString(q.secenekler[key]);
-              });
+            Object.keys(q.secenekler).forEach(key => {
+              cleanedOptions[key] = cleanMathString(q.secenekler[key]);
+            });
           }
           const cleanedData = {
             year: q.yil,
@@ -62,4 +61,4 @@ export class MathQuestionsService {
     }
     return { message: 'Import completed and strings cleaned', totalImported };
   }
-}
+}

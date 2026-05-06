@@ -16,7 +16,7 @@ export class AiSolverService {
     private readonly mathQuestionRepo: Repository<MathQuestion>,
     @InjectRepository(SmartPracticeSession)
     private readonly sessionRepo: Repository<SmartPracticeSession>,
-    private readonly geminiService: GeminiService,
+    private readonly geminiService: GeminiService
   ) {}
 
   async solveQuestion(questionId: string): Promise<string> {
@@ -26,7 +26,7 @@ export class AiSolverService {
     if (isMath) {
       const mathQ = await this.mathQuestionRepo.findOne({ where: { id: parseInt(id) } });
       if (!mathQ) throw new NotFoundException('Math question not found');
-      
+
       if (mathQ.aiSolution) return mathQ.aiSolution;
 
       const solution = await this.generateSolution(mathQ.questionText, mathQ.options, mathQ.correctAnswer);
@@ -34,9 +34,9 @@ export class AiSolverService {
       await this.mathQuestionRepo.save(mathQ);
       return solution;
     } else {
-      const q = await this.questionRepo.findOne({ 
+      const q = await this.questionRepo.findOne({
         where: { id },
-        relations: ['options']
+        relations: ['options'],
       });
       if (!q) throw new NotFoundException('Question not found');
 
@@ -54,7 +54,11 @@ export class AiSolverService {
     }
   }
 
-  private async generateSolution(content: string, options: Record<string, string>, correctAnswer?: string): Promise<string> {
+  private async generateSolution(
+    content: string,
+    options: Record<string, string>,
+    correctAnswer?: string
+  ): Promise<string> {
     const optionsStr = Object.entries(options)
       .map(([key, val]) => `${key}) ${val}`)
       .join('\n');
@@ -79,7 +83,7 @@ Kurallar:
 
   async smartPractice(userId: string, image: Buffer, mimeType: string, userMessage?: string): Promise<any> {
     const result = await this.geminiService.generateSimilarQuestions(image, mimeType, userMessage);
-    
+
     // Save the session
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 1); // 1 day later

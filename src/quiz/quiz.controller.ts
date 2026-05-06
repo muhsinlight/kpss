@@ -11,7 +11,7 @@ import { successResponse, errorResponse } from '../common/utils/response';
 export class QuizController {
   constructor(
     private readonly geminiService: GeminiService,
-    private readonly quizService: QuizService,
+    private readonly quizService: QuizService
   ) {}
 
   @Throttle({ default: { limit: 20, ttl: 3600000 } })
@@ -40,7 +40,7 @@ export class QuizController {
   async submitResults(
     @Res() res: Response,
     @Req() req: any,
-    @Body('results') results: { questionId: string; isCorrect: boolean }[],
+    @Body('results') results: { questionId: string; isCorrect: boolean }[]
   ) {
     try {
       const userId = req.user.userId;

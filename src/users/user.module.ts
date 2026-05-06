@@ -12,4 +12,4 @@ import { UsersController } from './user.controller';
   exports: [UsersService, ParentingService],
   controllers: [UsersController, ParentController],
 })
-export class UsersModule {}
+export class UsersModule {}
