@@ -23,6 +23,7 @@ import { FriendsModule } from './friends/friends.module';
 import { StudyRoomsModule } from './study-rooms/study-rooms.module';
 import { AiSolverModule } from './ai-solver/ai-solver.module';
 import { NotesModule } from './notes/notes.module';
+import { CommunityModule } from './community/community.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { NotesModule } from './notes/notes.module';
     StudyRoomsModule,
     AiSolverModule,
     NotesModule,
+    CommunityModule,
     ThrottlerModule.forRoot([
       {
         ttl: 60000,
