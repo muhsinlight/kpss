@@ -38,7 +38,7 @@ Ana modul kaydi `src/app.module.ts` icinde yapilir.
 ## Kurulum
 
 ```bash
-npm install
+pnpm install
 ```
 
 ## Ortam Degiskenleri
@@ -54,40 +54,40 @@ Proje calismasi icin bir `.env` dosyasi gerekir. Kullanilan alanlar modullere go
 
 ```bash
 # Gelistirme modu
-npm run start:dev
+pnpm start:dev
 
 # Uretim build
-npm run build
+pnpm build
 
 # Uretim calistirma
-npm run start:prod
+pnpm start:prod
 ```
 
 ## Test ve Kod Kalitesi
 
 ```bash
 # Unit test
-npm run test
+pnpm test
 
 # Coverage
-npm run test:cov
+pnpm test:cov
 
 # E2E test
-npm run test:e2e
+pnpm test:e2e
 
 # Lint
-npm run lint
+pnpm lint
 ```
 
 ## Diger Scriptler
 
 ```bash
 # OCR benchmark
-npm run test:ocr
+pnpm test:ocr
 
 # Ses dosyasi uretimi
-npm run generate:audio
+pnpm generate:audio
 
 # Seed
-npm run seed
+pnpm seed
 ```
