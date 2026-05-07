@@ -1,0 +1,12 @@
+diff --git a/package.json b/package.json
+index dfa56e3b5c10b1bb3d3dd5d7bee1500c50c5da2d..28cc8009f5c600c3f72ce3ad501e70ea3b3ea3c9 100644
+--- a/package.json
++++ b/package.json
+@@ -27,7 +27,6 @@
+     "files": [
+         "dist"
+     ],
+-    "type": "module",
+     "devDependencies": {
+         "@types/command-exists": "^1.2.3",
+         "@types/node": "^24.9.1",

@@ -5,11 +5,11 @@ import { GeminiService } from '../chat/gemini.service';
 import { KPSS_LESSON_DETAILS, KpssLesson } from '../common/constants/kpss-lessons';
 import { KPSS_TOPICS } from '../common/constants/kpss-topics';
 import { Question } from '../trial-exam/model/question.model';
-import { Lesson } from './entities/lesson.entity';
-import { Topic } from './entities/topic.entity';
-import { MathTopic } from './entities/math-topic.entity';
 import { User } from '../users/user.entity';
 import { AudioService } from './audio.service';
+import { Lesson } from './entities/lesson.entity';
+import { MathTopic } from './entities/math-topic.entity';
+import { Topic } from './entities/topic.entity';
 @Injectable()
 export class LessonsService implements OnModuleInit {
   private readonly logger = new Logger(LessonsService.name);
@@ -44,12 +44,17 @@ export class LessonsService implements OnModuleInit {
     if (isPremium && topic.premiumAudioUrl) {
       return { audioUrl: topic.premiumAudioUrl, tier: 'premium' };
     }
-    if (!isPremium && topic.standardAudioUrl) {
-      return { audioUrl: topic.standardAudioUrl, tier: 'standard' };
+    
+    // If premium is missing but standard exists, or if user is standard
+    const existingAudio = topic.standardAudioUrl || topic.audioUrl;
+    
+    if (isPremium && existingAudio) {
+      // Premium user can still use standard audio if premium doesn't exist yet
+      return { audioUrl: existingAudio, tier: 'standard' };
     }
-    if (!isPremium && topic.audioUrl) {
-      // Legacy support
-      return { audioUrl: topic.audioUrl, tier: 'standard' };
+
+    if (!isPremium && existingAudio) {
+      return { audioUrl: existingAudio, tier: 'standard' };
     }
 
     const noteContent = topic.note || topic.definition || topic.summary;
@@ -142,9 +147,27 @@ export class LessonsService implements OnModuleInit {
     return this.geminiService.generateQuestion(topicName);
   }
   async findAll() {
-    return this.lessonRepository.find({
+    const lessons = await this.lessonRepository.find({
       order: { displayName: 'ASC' },
     });
+
+    return Promise.all(
+      lessons.map(async (lesson) => {
+        const [tCount, mtCount] = await Promise.all([
+          this.topicRepository.count({ where: { lesson: { id: lesson.id } } }),
+          this.mathTopicRepository.count({ where: { lesson: { id: lesson.id } } }),
+        ]);
+
+        return {
+          id: lesson.id,
+          key: lesson.key,
+          name: lesson.displayName,
+          displayName: lesson.displayName,
+          questionCount: lesson.questionCount,
+          topicCount: tCount + mtCount,
+        };
+      }),
+    );
   }
   async findTopicsByLesson(lessonId: number) {
     const lesson = await this.lessonRepository.findOne({ where: { id: lessonId } });
@@ -196,19 +219,36 @@ export class LessonsService implements OnModuleInit {
     const allLessons = await this.lessonRepository.find();
     if (allLessons.length === 0) return;
     const existingTopics = await this.topicRepository.find({ relations: ['lesson'] });
+    const existingMathTopics = await this.mathTopicRepository.find({ relations: ['lesson'] });
     const topicEntities: Topic[] = [];
-    for (const [lessonKey, topics] of Object.entries(KPSS_TOPICS)) {
+    const mathTopicEntities: MathTopic[] = [];
+    for (const [lessonKey, topics] of Object.entries(KPSS_TOPICS as Record<string, string[]>)) {
       const lesson = allLessons.find(l => l.key === lessonKey);
       if (lesson && topics) {
-        for (const name of topics) {
-          const exists = existingTopics.some(t => t.name === name && t.lesson.id === lesson.id);
-          if (!exists) {
-            topicEntities.push(
-              this.topicRepository.create({
-                name,
-                lesson,
-              })
-            );
+        const isMathOrGeo = lessonKey === KpssLesson.Matematik || lessonKey === KpssLesson.Geometri;
+        for (let i = 0; i < (topics as string[]).length; i++) {
+          const name = (topics as string[])[i];
+          if (isMathOrGeo) {
+            const exists = existingMathTopics.some(t => t.name === name && t.lesson.id === lesson.id);
+            if (!exists) {
+              mathTopicEntities.push(
+                this.mathTopicRepository.create({
+                  name,
+                  lesson,
+                  topicOrder: i + 1,
+                })
+              );
+            }
+          } else {
+            const exists = existingTopics.some(t => t.name === name && t.lesson.id === lesson.id);
+            if (!exists) {
+              topicEntities.push(
+                this.topicRepository.create({
+                  name,
+                  lesson,
+                })
+              );
+            }
           }
         }
       }
@@ -216,5 +256,9 @@ export class LessonsService implements OnModuleInit {
     if (topicEntities.length > 0) {
       await this.topicRepository.save(topicEntities);
     }
+    if (mathTopicEntities.length > 0) {
+      await this.mathTopicRepository.save(mathTopicEntities);
+    }
   }
+
 }

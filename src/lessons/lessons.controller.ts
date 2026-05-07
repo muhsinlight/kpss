@@ -15,13 +15,14 @@ import { Response, Request } from 'express';
 import { R2StorageService } from '../storage/r2-storage.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
-@UseGuards(JwtAuthGuard)
 @Controller('lessons')
 export class LessonsController {
   constructor(
     private readonly lessonsService: LessonsService,
     private readonly r2StorageService: R2StorageService
   ) {}
+
+  @UseGuards(JwtAuthGuard)
   @Get('topic/:id/note')
   async getTopicNote(
     @Param('id', ParseIntPipe) id: number,
@@ -35,10 +36,12 @@ export class LessonsController {
     );
   }
 
+  @UseGuards(JwtAuthGuard)
   @Get('topic/:id/audio')
   async getTopicAudio(@Param('id', ParseIntPipe) id: number, @Req() req?: any) {
     return this.lessonsService.getTopicAudio(id, req?.user?.userId);
   }
+
   @Get('proxy-audio')
   async proxyAudio(@Query('url') url: string, @Res() res: Response) {
     if (!url) {
@@ -46,18 +49,28 @@ export class LessonsController {
     }
     try {
       const key = this.extractR2Key(url);
+      
       const stream = await this.r2StorageService.getFile(key);
-      this.setAudioHeaders(res);
+      
+      res.set({
+        'Content-Type': 'audio/mpeg',
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'no-cache',
+      });
+      
       stream.pipe(res);
     } catch (error: any) {
-      console.error(`Proxy Error for URL: ${url}`, error.message);
       throw new InternalServerErrorException('Proxy error: ' + error.message);
     }
   }
+
+  @UseGuards(JwtAuthGuard)
   @Get()
   async getLessons() {
     return this.lessonsService.findAll();
   }
+
+  @UseGuards(JwtAuthGuard)
   @Get(':id/topics')
   async getTopicsByLesson(@Param('id', ParseIntPipe) id: number) {
     return this.lessonsService.findTopicsByLesson(id);

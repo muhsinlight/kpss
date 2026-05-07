@@ -24,6 +24,7 @@ import { StudyRoomsModule } from './study-rooms/study-rooms.module';
 import { AiSolverModule } from './ai-solver/ai-solver.module';
 import { NotesModule } from './notes/notes.module';
 import { CommunityModule } from './community/community.module';
+import { NewsModule } from './news/news.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { CommunityModule } from './community/community.module';
     AiSolverModule,
     NotesModule,
     CommunityModule,
+    NewsModule,
     ThrottlerModule.forRoot([
       {
         ttl: 60000,

@@ -223,27 +223,30 @@ Yanıt Akışı:
 
     const prompt = `
       Sana bir KPSS sorusu içeren bir görsel gönderiyorum. 
-      Kullanıcı notu: "${userMessage || 'Bu tarz soruları yapamıyorum, benzerlerini çözmek istiyorum.'}"
+      Kullanıcı notu: "${userMessage || 'Bu tarz soruları yapamıyorum, hem bu soruyu çözmeni hem de benzerlerini üretmeni istiyorum.'}"
 
       Görevin:
-      1. Görseldeki soruyu tanımla ve neyle ilgili olduğunu anla.
-      2. Bu soruyla aynı zorluk seviyesinde ve aynı konuda 3 adet benzer KPSS formatında soru üret.
-      3. Her soru için 5 şık (A, B, C, D, E) ve doğru cevabı belirt.
-      4. Soruların her biri için kısa bir çözüm/açıklama ekle.
-      5. Yanıtı mutlaka JSON formatında ver.
+      1. Görseldeki soruyu tanımla, metne dök ve neyle ilgili olduğunu anla.
+      2. Görseldeki bu orijinal soruyu çöz, doğru cevabı ve detaylı çözümünü hazırla.
+      3. Bu soruyla aynı zorluk seviyesinde ve aynı konuda 3 adet benzer KPSS formatında yeni soru üret.
+      4. Her yeni soru için 5 şık (A, B, C, D, E) ve doğru cevabı belirt.
+      5. Hem orijinal hem de yeni soruların her biri için detaylı çözüm/açıklama ekle.
+      6. Yanıtı mutlaka JSON formatında ver.
 
       İstenen JSON Yapısı:
       {
         "originalQuestion": "Görselden anladığın orijinal soru metni",
+        "originalAnswer": "Orijinal sorunun doğru şıkkı (Örn: C)",
+        "originalSolution": "Orijinal sorunun detaylı çözüm açıklaması",
         "topic": "Sorunun konusu",
         "similarQuestions": [
           {
-            "question": "Soru metni",
+            "question": "Yeni üretilen soru metni",
             "options": ["A şıkkı", "B şıkkı", "C şıkkı", "D şıkkı", "E şıkkı"],
             "answer": "Doğru Şık (Örn: A)",
             "solution": "Çözüm açıklaması"
           },
-          ... (toplam 3 adet)
+          ... (toplam 3 adet benzer soru)
         ]
       }
     `;

@@ -41,7 +41,6 @@ export class AudioService {
   }
 
   private async generateStandardAudio(text: string, fileName: string): Promise<string> {
-    this.logger.log(`Generating standard audio (Google TTS)...`);
     const results = await googleTTS.getAllAudioBase64(text, {
       lang: 'tr',
       slow: false,
@@ -59,7 +58,6 @@ export class AudioService {
   }
 
   private async generatePremiumAudio(text: string, fileName: string): Promise<string> {
-    this.logger.log(`Generating premium audio (Fish Speech)...`);
     if (!this.fishAudio) throw new Error('Fish Audio client not initialized');
 
     const audioStream = await this.fishAudio.textToSpeech.convert({
