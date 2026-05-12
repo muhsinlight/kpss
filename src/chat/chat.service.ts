@@ -19,6 +19,10 @@ export class ChatService {
     if (roomId.startsWith('ai_')) {
       return true;
     }
+    if (roomId.startsWith('dm_')) {
+      const parts = roomId.split('_');
+      return parts.length === 3 && (parts[1] === userId || parts[2] === userId);
+    }
     return true;
   }
   async getChatResponse(prompt: string, userId?: string): Promise<{ reply: string; model: string }> {
@@ -34,8 +38,10 @@ export class ChatService {
     };
   }
 
-  async sendDirectMessage(sender: User, receiverId: string, content: string) {
+  async sendDirectMessage(senderId: string, receiverId: string, content: string) {
+    const sender = await this.userRepository.findOne({ where: { id: senderId } });
     const receiver = await this.userRepository.findOne({ where: { id: receiverId } });
+    if (!sender) throw new Error('Gönderici bulunamadı');
     if (!receiver) throw new Error('Alıcı bulunamadı');
 
     const dm = this.dmRepository.create({
@@ -43,7 +49,11 @@ export class ChatService {
       receiver,
       content,
     });
-    return this.dmRepository.save(dm);
+    const saved = await this.dmRepository.save(dm);
+    // Return with relations loaded
+    saved.sender = sender;
+    saved.receiver = receiver;
+    return saved;
   }
 
   async getConversation(userId1: string, userId2: string) {
@@ -58,7 +68,6 @@ export class ChatService {
   }
 
   async getRecentChats(userId: string) {
-    // This is a simplified version: get all unique users the user has chatted with
     const messages = await this.dmRepository.find({
       where: [{ sender: { id: userId } }, { receiver: { id: userId } }],
       order: { createdAt: 'DESC' },
@@ -70,13 +79,27 @@ export class ChatService {
       const partner = msg.sender.id === userId ? msg.receiver : msg.sender;
       if (!chatPartners.has(partner.id)) {
         chatPartners.set(partner.id, {
-          partner,
+          partnerId: partner.id,
+          partnerNickname: partner.nickname || partner.username,
           lastMessage: msg.content,
-          createdAt: msg.createdAt,
+          lastMessageAt: msg.createdAt,
+          unreadCount: msg.receiver.id === userId && !msg.isRead ? 1 : 0,
         });
+      } else if (msg.receiver.id === userId && !msg.isRead) {
+        const existing = chatPartners.get(partner.id);
+        existing.unreadCount += 1;
       }
     });
 
     return Array.from(chatPartners.values());
+  }
+
+  async markAsRead(userId: string, partnerId: string) {
+    await this.dmRepository
+      .createQueryBuilder()
+      .update(DirectMessage)
+      .set({ isRead: true })
+      .where('receiverId = :userId AND senderId = :partnerId AND isRead = false', { userId, partnerId })
+      .execute();
   }
 }

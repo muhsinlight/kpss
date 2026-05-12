@@ -6,7 +6,6 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 export class NewsController {
   constructor(private readonly newsService: NewsService) {}
 
-  @UseGuards(JwtAuthGuard)
   @Get()
   async getNews() {
     return this.newsService.getKpssNews();

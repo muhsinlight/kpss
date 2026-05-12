@@ -1,5 +1,9 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
-export type UserRole = 'ADMIN' | 'MEMBER' | 'PARENT';
+export enum UserRole {
+  ADMIN = 'ADMIN',
+  MEMBER = 'MEMBER',
+  PARENT = 'PARENT',
+}
 @Entity()
 export class User {
   @PrimaryGeneratedColumn('uuid')
@@ -10,8 +14,8 @@ export class User {
   nickname?: string;
   @Column()
   password!: string;
-  @Column({ type: 'varchar', default: 'MEMBER' })
-  role: UserRole = 'MEMBER';
+  @Column({ type: 'varchar', default: UserRole.MEMBER })
+  role: UserRole = UserRole.MEMBER;
   @Column({ unique: true, nullable: true })
   childCode?: string;
   @Column({ nullable: true })

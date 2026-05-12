@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CreateTrialExamDto, SubmitExamDto, ImportJsonExamDto } from './dto/create-trial-exam.dto';
 import { TrialExam } from './model/trial-exam.model';
 import { ExamResult } from './interfaces/exam-result.interface';
+import { AuditAction } from '../audit/enums/audit-action.enum';
 @Controller('trial-exams')
 export class TrialExamController {
   constructor(
@@ -31,7 +32,7 @@ export class TrialExamController {
     @Req() req: any
   ): Promise<ExamResult> {
     const result = await this.trialExamService.evaluateExam(id, submitExamDto.answers, req.user);
-    await this.auditService.logAction('EXAM_SUBMISSION', req.user?.sub?.toString(), {
+    await this.auditService.logAction(AuditAction.EXAM_SUBMISSION, req.user?.sub?.toString(), {
       examId: id,
       score: result.score,
       correctCount: result.correctCount,
@@ -48,7 +49,7 @@ export class TrialExamController {
       importDto.year || '',
       importDto.questions
     );
-    await this.auditService.logAction('EXAM_IMPORT', req.user?.sub?.toString(), {
+    await this.auditService.logAction(AuditAction.EXAM_IMPORT, req.user?.sub?.toString(), {
       examId: exam.id,
       name: exam.name,
       lesson: importDto.lesson,

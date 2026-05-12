@@ -12,6 +12,14 @@ import { ExamImporterService } from './services/exam-importer.service';
 import { QuestionMapper } from './utils/question.mapper';
 import { StatsService } from '../stats/stats.service';
 import { User } from '../users/user.entity';
+import { 
+  OPTION_LABELS, 
+  QUICK_EXAM_NAME, 
+  DEFAULT_QUICK_EXAM_LIMIT, 
+  MATH_QUESTION_LIMIT, 
+  FETCH_MULTIPLIER 
+} from './constants/trial-exam.constants';
+import { QuestionValidator } from './utils/question-validator';
 @Injectable()
 export class TrialExamService {
   constructor(
@@ -58,7 +66,7 @@ export class TrialExamService {
     });
     const savedQuestion = await this.questionRepository.save(question);
     if (options && typeof options === 'object') {
-      const optionLabels = ['a', 'b', 'c', 'd', 'e'];
+      const optionLabels = OPTION_LABELS;
       const optionsToCreate = optionLabels
         .filter(label => options[label] || options[label.toUpperCase()])
         .map(label =>
@@ -72,8 +80,11 @@ export class TrialExamService {
     }
     return savedQuestion;
   }
-  async getQuickExam(limit: number = 20): Promise<any> {
+  async getQuickExam(limit: number = DEFAULT_QUICK_EXAM_LIMIT): Promise<any> {
+    // Validation logic moved to QuestionValidator utility
+
     try {
+      // Fazla çek, filtreden sonra limit'e düşür
       const randomGeneralResults = await this.questionRepository
         .createQueryBuilder('q')
         .select('q.id')
@@ -81,7 +92,7 @@ export class TrialExamService {
           excludeLessons: [KpssLesson.Matematik, KpssLesson.Geometri],
         })
         .orderBy('RANDOM()')
-        .limit(limit)
+        .limit(limit * FETCH_MULTIPLIER)
         .getRawMany();
       const generalIds = randomGeneralResults.map(r => r.q_id);
       let questions: any[] = [];
@@ -94,21 +105,25 @@ export class TrialExamService {
       const mathResults = await this.mathQuestionRepository
         .createQueryBuilder('mq')
         .orderBy('RANDOM()')
-        .limit(10)
+        .limit(MATH_QUESTION_LIMIT)
         .getMany();
       if (mathResults?.length > 0) {
         const mappedMath = mathResults.map(mq => QuestionMapper.toViewModel(mq));
         questions = [...questions, ...mappedMath];
       }
-      const shuffled = questions.sort(() => Math.random() - 0.5).slice(0, limit);
+
+      const validQuestions = questions.filter(q => QuestionValidator.isValidQuestion(q));
+      // Frontend de kendi filtresini uyguladığı için, limitin biraz fazlasını (örn: limit * FETCH_MULTIPLIER) gönderelim.
+      // Böylece frontend her zaman tam "limit" kadar soru bulabilir.
+      const shuffled = validQuestions.sort(() => Math.random() - 0.5).slice(0, limit * FETCH_MULTIPLIER);
       return {
         id: 0,
-        name: 'Hızlandırılmış Deneme',
+        name: QUICK_EXAM_NAME,
         questions: shuffled,
       };
     } catch (error) {
       console.error('Trial generation error:', error);
-      return { id: 0, name: 'Hızlandırılmış Deneme', questions: [] };
+      return { id: 0, name: QUICK_EXAM_NAME, questions: [] };
     }
   }
   async evaluateExam(examId: number, userAnswers: { [questionId: string]: string }, user?: User): Promise<ExamResult> {

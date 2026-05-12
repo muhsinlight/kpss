@@ -21,29 +21,76 @@ export class ChatController {
   }
 
   @Post('dm/:receiverId')
-  @UseGuards(JwtAuthGuard)
   async sendDM(
     @Req() req: any,
+    @Res() res: Response,
     @Param('receiverId') receiverId: string,
     @Body('content') content: string,
   ) {
-    return this.chatService.sendDirectMessage(req.user, receiverId, content);
+    try {
+      if (!content?.trim()) {
+        return errorResponse(res, 'Mesaj boş olamaz', HttpStatus.BAD_REQUEST);
+      }
+      const message = await this.chatService.sendDirectMessage(req.user.sub, receiverId, content);
+      return successResponse(res, message, 'Mesaj gönderildi', HttpStatus.CREATED);
+    } catch (error: any) {
+      return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Get('dm/:partnerId')
-  @UseGuards(JwtAuthGuard)
-  async getConversation(@Req() req: any, @Param('partnerId') partnerId: string) {
-    return this.chatService.getConversation(req.user.userId, partnerId);
+  async getConversation(
+    @Req() req: any,
+    @Res() res: Response,
+    @Param('partnerId') partnerId: string,
+  ) {
+    try {
+      const messages = await this.chatService.getConversation(req.user.sub, partnerId);
+      const formatted = messages.map(msg => ({
+        id: msg.id,
+        senderId: msg.sender.id,
+        senderName: msg.sender.nickname || msg.sender.username,
+        content: msg.content,
+        isRead: msg.isRead,
+        createdAt: msg.createdAt,
+      }));
+      return successResponse(res, formatted, 'Konuşma yüklendi');
+    } catch (error: any) {
+      return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Get('recent-chats')
-  @UseGuards(JwtAuthGuard)
-  async getRecentChats(@Req() req: any) {
-    return this.chatService.getRecentChats(req.user.userId);
+  async getRecentChats(@Req() req: any, @Res() res: Response) {
+    try {
+      const chats = await this.chatService.getRecentChats(req.user.sub);
+      return successResponse(res, chats, 'Son sohbetler');
+    } catch (error: any) {
+      return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
+  @Post('dm/:partnerId/read')
+  async markAsRead(
+    @Req() req: any,
+    @Res() res: Response,
+    @Param('partnerId') partnerId: string,
+  ) {
+    try {
+      await this.chatService.markAsRead(req.user.sub, partnerId);
+      return successResponse(res, null, 'Okundu olarak işaretlendi');
+    } catch (error: any) {
+      return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 
   @Post('ai')
-  async getAiChatResponse(@Body('prompt') prompt: string, @Req() req: any) {
-    return this.chatService.getChatResponse(prompt, req.user?.userId);
+  async getAiChatResponse(@Body('prompt') prompt: string, @Req() req: any, @Res() res: Response) {
+    try {
+      const result = await this.chatService.getChatResponse(prompt, req.user?.sub);
+      return successResponse(res, result, 'AI yanıtı');
+    } catch (error: any) {
+      return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
+    }
   }
 }

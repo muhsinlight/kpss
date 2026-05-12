@@ -8,6 +8,8 @@ import { TopicPerformance } from './topic-performance.entity';
 import { KpssLesson } from '../common/constants/kpss-lessons';
 import { GamificationService } from '../gamification/gamification.service';
 import { GoalType } from '../gamification/daily-goal.entity';
+import { GAMIFICATION_CONSTANTS } from '../gamification/constants/gamification.constants';
+import { STATS_CONSTANTS } from './constants/stats.constants';
 @Injectable()
 export class StatsService {
   constructor(
@@ -38,7 +40,7 @@ export class StatsService {
       topicName,
     });
     await this.repo.save(result);
-    const earnedXp = correct * 10;
+    const earnedXp = correct * GAMIFICATION_CONSTANTS.XP_PER_CORRECT_ANSWER;
     const levelInfo = await this.gamificationService.addXp(user, earnedXp);
     const questUpdates = await this.gamificationService.updateProgress(user, GoalType.SOLVE_QUESTION, correct);
     return {
@@ -67,7 +69,7 @@ export class StatsService {
         level: user?.level || 1,
         xp: user?.xp || 0,
         rewardPoints: user?.rewardPoints || 0,
-        nextLevelXp: (user?.level || 1) * 100,
+        nextLevelXp: (user?.level || 1) * GAMIFICATION_CONSTANTS.XP_BASE_REQUIRED_PER_LEVEL,
       },
       topicAnalysis: await this.getWeakTopics(userId),
     };
@@ -107,7 +109,7 @@ export class StatsService {
     return this.topicRepo.find({
       where: { user: { id: userId } },
       order: { successRate: 'ASC' },
-      take: 5,
+      take: STATS_CONSTANTS.WEAK_TOPICS_LIMIT,
     });
   }
   async addStudyTime(user: User, seconds: number) {
@@ -128,16 +130,15 @@ export class StatsService {
     entry.durationSeconds += seconds;
     await this.studyRepo.save(entry);
     const minutes = Math.floor(seconds / 60);
-    const earnedXp = minutes;
+    const earnedXp = minutes * GAMIFICATION_CONSTANTS.XP_PER_STUDY_MINUTE;
     const levelInfo = await this.gamificationService.addXp(user, earnedXp);
     const questUpdates = await this.gamificationService.updateProgress(user, GoalType.STUDY_DURATION, minutes);
-    const LIMIT_SECONDS = 12 * 60 * 60;
-    const warning = entry.durationSeconds >= LIMIT_SECONDS;
+    const warning = entry.durationSeconds >= STATS_CONSTANTS.MAX_DAILY_STUDY_SECONDS;
     return {
       date: today,
       totalSeconds: entry.durationSeconds,
       warning,
-      message: warning ? 'Bugün çok çalıştın, biraz dinlenmeyi ve sosyalleşmeyi unutma!' : 'Çalışmaya devam!',
+      message: warning ? STATS_CONSTANTS.MESSAGES.STUDY_WARNING : STATS_CONSTANTS.MESSAGES.STUDY_CONTINUE,
       gamification: {
         earnedXp,
         ...levelInfo,

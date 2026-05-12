@@ -31,6 +31,9 @@ export class Post {
   @Column({ default: 0 })
   likesCount: number = 0;
 
+  @Column('simple-array', { nullable: true, default: '' })
+  likedBy: string[] = [];
+
   @CreateDateColumn()
   createdAt!: Date;
 

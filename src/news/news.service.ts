@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 @Injectable()
 export class NewsService {
   private readonly logger = new Logger(NewsService.name);
+  private lastNews: any[] = [];
 
   constructor(private readonly configService: ConfigService) {}
 
@@ -16,10 +17,16 @@ export class NewsService {
       if (!response.ok) throw new Error('RSS fetch failed');
       
       const xml = await response.text();
-      return this.parseRss(xml);
+      const news = this.parseRss(xml);
+      
+      if (news && news.length > 0) {
+        this.lastNews = news;
+      }
+      
+      return news;
     } catch (error: any) {
       this.logger.error('Error fetching TRT news:', error.message);
-      return [];
+      return this.lastNews; // Fallback to cached news
     }
   }
 

@@ -151,23 +151,32 @@ export class LessonsService implements OnModuleInit {
       order: { displayName: 'ASC' },
     });
 
-    return Promise.all(
-      lessons.map(async (lesson) => {
-        const [tCount, mtCount] = await Promise.all([
-          this.topicRepository.count({ where: { lesson: { id: lesson.id } } }),
-          this.mathTopicRepository.count({ where: { lesson: { id: lesson.id } } }),
-        ]);
+    // Get topic counts for all lessons in one go
+    const topicCountsRaw = await this.topicRepository
+      .createQueryBuilder('topic')
+      .select('topic.lessonId', 'lessonId')
+      .addSelect('COUNT(topic.id)', 'count')
+      .groupBy('topic.lessonId')
+      .getRawMany();
 
-        return {
-          id: lesson.id,
-          key: lesson.key,
-          name: lesson.displayName,
-          displayName: lesson.displayName,
-          questionCount: lesson.questionCount,
-          topicCount: tCount + mtCount,
-        };
-      }),
-    );
+    const mathTopicCountsRaw = await this.mathTopicRepository
+      .createQueryBuilder('mathTopic')
+      .select('mathTopic.lessonId', 'lessonId')
+      .addSelect('COUNT(mathTopic.id)', 'count')
+      .groupBy('mathTopic.lessonId')
+      .getRawMany();
+
+    const topicCountsMap = new Map(topicCountsRaw.map(r => [r.lessonId, parseInt(r.count)]));
+    const mathTopicCountsMap = new Map(mathTopicCountsRaw.map(r => [r.lessonId, parseInt(r.count)]));
+
+    return lessons.map((lesson) => ({
+      id: lesson.id,
+      key: lesson.key,
+      name: lesson.displayName,
+      displayName: lesson.displayName,
+      questionCount: lesson.questionCount,
+      topicCount: (topicCountsMap.get(lesson.id) || 0) + (mathTopicCountsMap.get(lesson.id) || 0),
+    }));
   }
   async findTopicsByLesson(lessonId: number) {
     const lesson = await this.lessonRepository.findOne({ where: { id: lessonId } });

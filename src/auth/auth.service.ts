@@ -9,6 +9,8 @@ import { UsersService } from '../users/user.service';
 import { User, UserRole } from '../users/user.entity';
 import { UserDto } from '../users/dto/user.dto';
 import { generateNickname } from '../users/nickname.generator';
+import { AUTH_CONSTANTS } from './constants/auth.constants';
+import { RESPONSE_MESSAGES } from '../common/constants/response-messages';
 @Injectable()
 export class AuthService {
   constructor(
@@ -18,34 +20,34 @@ export class AuthService {
     private readonly repo: Repository<User>
   ) {}
   async register(dto: UserDto) {
-    const role = dto.role ?? 'MEMBER';
+    const role = dto.role ?? UserRole.MEMBER;
     const hashedPassword = await hashPassword(dto.password);
     let childCode: string | undefined;
     let parentUser: User | null = null;
-    if (role === 'MEMBER') {
+    if (role === UserRole.MEMBER) {
       childCode = this.generateChildCode();
     }
-    if (role === 'PARENT') {
+    if (role === UserRole.PARENT) {
       if (!dto.childCode) {
-        throw new BadRequestException('Child code gerekli');
+        throw new BadRequestException(RESPONSE_MESSAGES.AUTH.CHILD_CODE_REQUIRED);
       }
       parentUser = await this.repo.findOne({
         where: { childCode: dto.childCode },
       });
       if (!parentUser) {
-        throw new BadRequestException('Geçersiz child code');
+        throw new BadRequestException(RESPONSE_MESSAGES.AUTH.INVALID_CHILD_CODE);
       }
     }
     let nickname: string | undefined;
-    if (role === 'MEMBER') {
+    if (role === UserRole.MEMBER) {
       let attempts = 0;
       do {
         nickname = generateNickname();
         const existingNick = await this.repo.findOne({ where: { nickname } });
         if (!existingNick) break;
         attempts++;
-      } while (attempts < 20);
-      if (attempts >= 20) {
+      } while (attempts < AUTH_CONSTANTS.MAX_NICKNAME_ATTEMPTS);
+      if (attempts >= AUTH_CONSTANTS.MAX_NICKNAME_ATTEMPTS) {
         const uniqueSuffix = Math.random().toString(36).substring(2, 8) + Date.now().toString(36).substring(4);
         nickname = `Kullanıcı_${uniqueSuffix}`;
       }
@@ -58,7 +60,7 @@ export class AuthService {
       nickname,
     });
     const savedUser = await this.repo.save(user);
-    if (role === 'PARENT' && parentUser) {
+    if (role === UserRole.PARENT && parentUser) {
       parentUser.parentId = savedUser.id;
       await this.repo.save(parentUser);
     }
@@ -77,7 +79,7 @@ export class AuthService {
       where: { id: payload.sub },
     });
     if (!user || user.refreshToken !== oldRefreshToken) {
-      throw new UnauthorizedException('Geçersiz refresh token');
+      throw new UnauthorizedException(RESPONSE_MESSAGES.AUTH.INVALID_REFRESH_TOKEN);
     }
     const tokens = this.generateTokens(user);
     await this.repo.update(user.id, {
@@ -102,8 +104,8 @@ export class AuthService {
       role: user.role,
     };
     return {
-      access_token: generateToken(payload, jwtSecret, 3600),
-      refresh_token: generateToken(payload, jwtRefreshSecret, 604800),
+      access_token: generateToken(payload, jwtSecret, AUTH_CONSTANTS.ACCESS_TOKEN_EXPIRES_IN),
+      refresh_token: generateToken(payload, jwtRefreshSecret, AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRES_IN),
     };
   }
   private verifyRefreshToken(token: string) {
@@ -111,7 +113,7 @@ export class AuthService {
     try {
       return jwt.verify(token, jwtRefreshSecret) as any;
     } catch {
-      throw new UnauthorizedException('Süresi dolmuş veya geçersiz refresh token');
+      throw new UnauthorizedException(RESPONSE_MESSAGES.AUTH.EXPIRED_REFRESH_TOKEN);
     }
   }
   private generateChildCode(): string {

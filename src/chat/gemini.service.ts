@@ -10,7 +10,7 @@ import { GeminiResponse } from './interfaces/chat.interface';
 export class GeminiService {
   private genAI?: GoogleGenerativeAI;
   private model?: any;
-  private readonly modelName = 'gemini-3.1-flash-lite-preview';
+  private readonly modelName = 'gemini-2.5-flash';
   private readonly SYSTEM_PROMPT = `
 Sen bir KPSS (Kamu Personeli Seçme Sınavı) soru çözüm asistanısın. Görevin, soruları tamamen düz metin kullanarak açıklamaktır.
 YASAKLAR (ASLA KULLANMA):
@@ -226,27 +226,30 @@ Yanıt Akışı:
       Kullanıcı notu: "${userMessage || 'Bu tarz soruları yapamıyorum, hem bu soruyu çözmeni hem de benzerlerini üretmeni istiyorum.'}"
 
       Görevin:
-      1. Görseldeki soruyu tanımla, metne dök ve neyle ilgili olduğunu anla.
-      2. Görseldeki bu orijinal soruyu çöz, doğru cevabı ve detaylı çözümünü hazırla.
-      3. Bu soruyla aynı zorluk seviyesinde ve aynı konuda 3 adet benzer KPSS formatında yeni soru üret.
-      4. Her yeni soru için 5 şık (A, B, C, D, E) ve doğru cevabı belirt.
-      5. Hem orijinal hem de yeni soruların her biri için detaylı çözüm/açıklama ekle.
-      6. Yanıtı mutlaka JSON formatında ver.
+      1. Görseldeki soruyu tanımla ve metne dök.
+      2. Orijinal soruyu çöz ve kısa ama net bir çözüm hazırla.
+      3. Bu soruyla aynı konuda 2 adet benzer KPSS formatında yeni soru üret.
+      4. Yanıtı mutlaka JSON formatında ver.
 
       İstenen JSON Yapısı:
       {
-        "originalQuestion": "Görselden anladığın orijinal soru metni",
-        "originalAnswer": "Orijinal sorunun doğru şıkkı (Örn: C)",
-        "originalSolution": "Orijinal sorunun detaylı çözüm açıklaması",
+        "originalQuestion": "Orijinal soru metni",
+        "originalAnswer": "Doğru şık (Örn: C)",
+        "originalSolution": "Kısa çözüm açıklaması",
         "topic": "Sorunun konusu",
         "similarQuestions": [
           {
             "question": "Yeni üretilen soru metni",
             "options": ["A şıkkı", "B şıkkı", "C şıkkı", "D şıkkı", "E şıkkı"],
             "answer": "Doğru Şık (Örn: A)",
-            "solution": "Çözüm açıklaması"
+            "solution": "Kısa çözüm açıklaması"
           },
-          ... (toplam 3 adet benzer soru)
+          {
+            "question": "Yeni üretilen soru metni",
+            "options": ["A şıkkı", "B şıkkı", "C şıkkı", "D şıkkı", "E şıkkı"],
+            "answer": "Doğru Şık (Örn: B)",
+            "solution": "Kısa çözüm açıklaması"
+          }
         ]
       }
     `;

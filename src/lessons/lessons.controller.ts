@@ -22,7 +22,6 @@ export class LessonsController {
     private readonly r2StorageService: R2StorageService
   ) {}
 
-  @UseGuards(JwtAuthGuard)
   @Get('topic/:id/note')
   async getTopicNote(
     @Param('id', ParseIntPipe) id: number,
@@ -64,13 +63,11 @@ export class LessonsController {
     }
   }
 
-  @UseGuards(JwtAuthGuard)
   @Get()
   async getLessons() {
     return this.lessonsService.findAll();
   }
 
-  @UseGuards(JwtAuthGuard)
   @Get(':id/topics')
   async getTopicsByLesson(@Param('id', ParseIntPipe) id: number) {
     return this.lessonsService.findTopicsByLesson(id);

@@ -30,6 +30,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   ) {}
   private readonly logger = new Logger(ChatGateway.name);
   private readonly userRooms = new Map<string, string>();
+  private readonly userIdToSocketId = new Map<string, string>();
   private static readonly MAX_ROOM_SIZE = 2;
   handleConnection(client: Socket) {
     this.logger.log(`Client connected: ${client.id}`);
@@ -43,11 +44,26 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       client.to(roomId).emit('peer_left', { socketId: client.id });
       this.logger.debug(`Client ${client.id} left room ${roomId} (disconnect)`);
     }
+    // Remove from userId mapping
+    const userId = (client as any).user?.sub || (client as any).user?.id;
+    if (userId) {
+      this.userIdToSocketId.delete(userId);
+    }
     this.logger.log(`Client disconnected: ${client.id}`);
   }
+
+  @SubscribeMessage('registerUser')
+  handleRegisterUser(@ConnectedSocket() client: Socket) {
+    const userId = (client as any).user?.sub || (client as any).user?.id;
+    if (userId) {
+      this.userIdToSocketId.set(userId, client.id);
+      this.logger.debug(`User ${userId} registered with socket ${client.id}`);
+    }
+  }
+
   @SubscribeMessage('joinRoom')
   async handleJoinRoom(@MessageBody() payload: JoinRoomPayload, @ConnectedSocket() client: Socket) {
-    const userId = (client as any).user?.id;
+    const userId = (client as any).user?.sub || (client as any).user?.id;
     let roomId = payload?.roomId?.trim();
     if (!roomId) {
       client.emit('room_error', { message: 'roomId gerekli' });
@@ -56,7 +72,17 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     if (roomId === 'ai') {
       roomId = `ai_${client.id}`;
     }
-    if (userId && !(await this.chatService.canJoinRoom(userId, roomId))) {
+
+    // DM room validation
+    if (roomId.startsWith('dm_')) {
+      const parts = roomId.split('_');
+      if (parts.length !== 3 || (userId !== parts[1] && userId !== parts[2])) {
+        client.emit('room_error', { message: 'Bu DM odasına erişim yetkiniz yok' });
+        return;
+      }
+    }
+
+    if (userId && !roomId.startsWith('dm_') && !roomId.startsWith('ai_') && !(await this.chatService.canJoinRoom(userId, roomId))) {
       client.emit('room_error', { message: 'Odaya katılma izniniz yok' });
       return;
     }
@@ -73,13 +99,34 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       client.to(currentRoom).emit('peer_left', { socketId: client.id });
       this.userRooms.delete(client.id);
     }
-    if (!roomId.startsWith('ai_') && this.getRoomSize(roomId) >= ChatGateway.MAX_ROOM_SIZE) {
+    if (!roomId.startsWith('ai_') && !roomId.startsWith('dm_') && this.getRoomSize(roomId) >= ChatGateway.MAX_ROOM_SIZE) {
       client.emit('room_full', { roomId });
       return;
     }
     await client.join(roomId);
     this.userRooms.set(client.id, roomId);
     const members = this.getRoomSize(roomId);
+
+    // For DM rooms, load chat history
+    if (roomId.startsWith('dm_')) {
+      const parts = roomId.split('_');
+      try {
+        const history = await this.chatService.getConversation(parts[1], parts[2]);
+        const formattedHistory = history.map(msg => ({
+          id: msg.id,
+          roomId,
+          senderId: msg.sender.id,
+          senderName: msg.sender.nickname || msg.sender.username,
+          message: msg.content,
+          timestamp: msg.createdAt.toISOString(),
+          isRead: msg.isRead,
+        }));
+        client.emit('chat_history', { roomId, messages: formattedHistory });
+      } catch (error) {
+        this.logger.error('Error loading chat history', error);
+      }
+    }
+
     client.emit('joined_room', { roomId, members });
     client.to(roomId).emit('peer_joined', { socketId: client.id, members });
     this.logger.debug(`Client ${client.id} joined room ${roomId}`);
@@ -96,9 +143,51 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       client.emit('room_error', { message: 'Mesaj boş olamaz.' });
       return;
     }
+
+    const userId = (client as any).user?.sub || (client as any).user?.id;
+
+    // For DM rooms, save message to database
+    if (roomId.startsWith('dm_')) {
+      const parts = roomId.split('_');
+      const receiverId = parts[1] === userId ? parts[2] : parts[1];
+      try {
+        const savedMsg = await this.chatService.sendDirectMessage(userId, receiverId, message);
+        const outgoingMessage = {
+          id: savedMsg.id,
+          roomId,
+          senderId: userId,
+          senderName: savedMsg.sender?.nickname || savedMsg.sender?.username || 'Kullanıcı',
+          message,
+          timestamp: savedMsg.createdAt.toISOString(),
+        };
+        this.server.to(roomId).emit('newMessage', outgoingMessage);
+
+        // Also notify the receiver if they're not in the room
+        const receiverSocketId = this.userIdToSocketId.get(receiverId);
+        if (receiverSocketId) {
+          const receiverSocket = this.server.sockets.sockets.get(receiverSocketId);
+          const receiverRoom = this.userRooms.get(receiverSocketId);
+          if (receiverSocket && receiverRoom !== roomId) {
+            receiverSocket.emit('dm_notification', {
+              roomId,
+              senderId: userId,
+              senderName: savedMsg.sender?.nickname || savedMsg.sender?.username || 'Kullanıcı',
+              preview: message.substring(0, 100),
+              timestamp: savedMsg.createdAt.toISOString(),
+            });
+          }
+        }
+      } catch (error) {
+        this.logger.error('Error saving DM', error);
+        client.emit('room_error', { message: 'Mesaj gönderilemedi.' });
+      }
+      return;
+    }
+
     const outgoingMessage = {
       roomId,
       socketId: client.id,
+      senderId: userId,
       message,
       timestamp: new Date().toISOString(),
     };
@@ -109,6 +198,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         const aiMessage = {
           roomId,
           socketId: 'AI_BOT',
+          senderId: 'AI_BOT',
           message: aiResponseText.text,
           timestamp: new Date().toISOString(),
         };
