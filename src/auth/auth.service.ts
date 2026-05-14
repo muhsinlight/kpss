@@ -8,7 +8,6 @@ import { hashPassword, comparePassword } from '../common/utils/hash';
 import { UsersService } from '../users/user.service';
 import { User, UserRole } from '../users/user.entity';
 import { UserDto } from '../users/dto/user.dto';
-import { generateNickname } from '../users/nickname.generator';
 import { AUTH_CONSTANTS } from './constants/auth.constants';
 import { RESPONSE_MESSAGES } from '../common/constants/response-messages';
 @Injectable()
@@ -38,26 +37,11 @@ export class AuthService {
         throw new BadRequestException(RESPONSE_MESSAGES.AUTH.INVALID_CHILD_CODE);
       }
     }
-    let nickname: string | undefined;
-    if (role === UserRole.MEMBER) {
-      let attempts = 0;
-      do {
-        nickname = generateNickname();
-        const existingNick = await this.repo.findOne({ where: { nickname } });
-        if (!existingNick) break;
-        attempts++;
-      } while (attempts < AUTH_CONSTANTS.MAX_NICKNAME_ATTEMPTS);
-      if (attempts >= AUTH_CONSTANTS.MAX_NICKNAME_ATTEMPTS) {
-        const uniqueSuffix = Math.random().toString(36).substring(2, 8) + Date.now().toString(36).substring(4);
-        nickname = `Kullanıcı_${uniqueSuffix}`;
-      }
-    }
     const user = this.repo.create({
       ...dto,
       password: hashedPassword,
       role: role as UserRole,
       childCode,
-      nickname,
     });
     const savedUser = await this.repo.save(user);
     if (role === UserRole.PARENT && parentUser) {

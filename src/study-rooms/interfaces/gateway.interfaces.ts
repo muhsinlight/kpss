@@ -35,6 +35,6 @@ export interface ShareRequestPayload {
 export interface SocketContext {
   userId: string;
   roomId?: string;
-  nickname?: string;
+  username?: string;
   role?: MemberRole;
 }

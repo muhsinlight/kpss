@@ -49,7 +49,7 @@ export class ChatController {
       const formatted = messages.map(msg => ({
         id: msg.id,
         senderId: msg.sender.id,
-        senderName: msg.sender.nickname || msg.sender.username,
+        senderName: msg.sender.username,
         content: msg.content,
         isRead: msg.isRead,
         createdAt: msg.createdAt,

@@ -10,8 +10,6 @@ export class User {
   id!: string;
   @Column({ unique: true })
   username!: string;
-  @Column({ unique: true, nullable: true })
-  nickname?: string;
   @Column()
   password!: string;
   @Column({ type: 'varchar', default: UserRole.MEMBER })

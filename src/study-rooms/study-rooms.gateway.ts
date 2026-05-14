@@ -45,7 +45,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     private readonly jwtService: JwtService
   ) {}
   private readonly logger = new Logger(StudyRoomsGateway.name);
-  private readonly socketData = new Map<string, SocketContext>();
+  private readonly socketData = new Map<string, { userId: string; roomId?: string; username?: string; role?: MemberRole }>();
   private readonly activeVotes = new Map<
     string,
     { question: string; options: string[]; results: number[]; votedUsers: Set<string> }
@@ -100,11 +100,11 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
       const onlineCount = members.filter(m => m.isOnline).length;
       client.to(ctx.roomId).emit('room:memberLeft', {
         userId: ctx.userId,
-        nickname: ctx.nickname,
+        username: ctx.username,
         memberCount: onlineCount,
         members,
       });
-      this.logger.debug(`${ctx.nickname} left room ${ctx.roomId} (disconnect)`);
+      this.logger.debug(`${ctx.username} left room ${ctx.roomId} (disconnect)`);
     }
     if (ctx) this.rateLimiter.clear(ctx.userId);
     this.socketData.delete(client.id);
@@ -171,14 +171,14 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
         await this.studyRoomsService.leaveRoom(ctx.roomId, ctx.userId);
         client.to(ctx.roomId).emit('room:memberLeft', {
           userId: ctx.userId,
-          nickname: ctx.nickname,
+          username: ctx.username,
         });
       }
       const { room, member } = await this.studyRoomsService.joinRoom(roomId, ctx.userId);
       await client.join(roomId);
-      const nickname = member.user?.nickname || member.user?.username || 'Anonim';
+      const username = member.user?.username || 'Anonim';
       ctx.roomId = roomId;
-      ctx.nickname = nickname;
+      ctx.username = username;
       ctx.role = member.role;
       this.socketData.set(client.id, ctx);
       const members = await this.studyRoomsService.getRoomMembers(roomId);
@@ -198,7 +198,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
           id: m.id,
           content: m.content,
           type: m.type,
-          senderNickname: m.sender?.nickname || m.sender?.username || 'Anonim',
+          senderUsername: m.sender?.username || 'Anonim',
           senderId: m.senderId,
           createdAt: m.createdAt,
         })),
@@ -206,12 +206,12 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
       });
       client.to(roomId).emit('room:memberJoined', {
         userId: ctx.userId,
-        nickname,
+        username,
         memberCount: members.filter(m => m.isOnline).length,
         members,
       });
-      await this.studyRoomsService.saveMessage(roomId, ctx.userId, `${nickname} odaya katıldı`, MessageType.SYSTEM);
-      this.logger.debug(`${nickname} joined room ${roomId} as ${member.role}`);
+      await this.studyRoomsService.saveMessage(roomId, ctx.userId, `${username} odaya katıldı`, MessageType.SYSTEM);
+      this.logger.debug(`${username} joined room ${roomId} as ${member.role}`);
     } catch (error: any) {
       client.emit('room:error', { message: error.message || 'Odaya katılınamadı' });
     }
@@ -226,12 +226,12 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     const members = await this.studyRoomsService.getRoomMembers(roomId);
     client.to(roomId).emit('room:memberLeft', {
       userId: ctx.userId,
-      nickname: ctx.nickname,
+      username: ctx.username,
       memberCount: members.filter(m => m.isOnline).length,
       members,
     });
     ctx.roomId = undefined;
-    ctx.nickname = undefined;
+    ctx.username = undefined;
     ctx.role = undefined;
     this.socketData.set(client.id, ctx);
     client.emit('room:left', { roomId });
@@ -255,7 +255,7 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
       content: message.content,
       type: message.type,
       senderId: ctx.userId,
-      senderNickname: ctx.nickname || 'Anonim',
+      senderUsername: ctx.username || 'Anonim',
       createdAt: message.createdAt,
     });
   }
@@ -278,13 +278,13 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
       await this.studyRoomsService.saveMessage(
         ctx.roomId!,
         ctx.userId,
-        `${ctx.nickname} yeni bir video başlattı: ${videoTitle}`,
+        `${ctx.username} yeni bir video başlattı: ${videoTitle}`,
         MessageType.VIDEO_CHANGE
       );
       this.server.to(ctx.roomId!).emit('room:videoChanged', {
         videoUrl,
         videoTitle,
-        changedBy: ctx.nickname,
+        changedBy: ctx.username,
         changedByUserId: ctx.userId,
         timestamp: 0,
         state: VideoState.PLAYING,
@@ -361,12 +361,12 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
             targetSocket.leave(ctx.roomId!);
             targetSocket.emit('room:kicked', {
               roomId: ctx.roomId,
-              kickedBy: ctx.nickname,
+              kickedBy: ctx.username,
               message: 'Oda sahibi tarafından çıkarıldınız',
             });
           }
           data.roomId = undefined;
-          data.nickname = undefined;
+          data.username = undefined;
           data.role = undefined;
           this.socketData.set(socketId, data);
           break;
@@ -413,9 +413,9 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     this.server.to(roomId).emit('room:voteStarted', {
       question,
       options,
-      startedBy: ctx.nickname,
+      startedBy: ctx.username,
     });
-    this.logger.log(`[VOTE] ${ctx.nickname} started vote in ${roomId}: ${question}`);
+    this.logger.log(`[VOTE] ${ctx.username} started vote in ${roomId}: ${question}`);
   }
   @SubscribeMessage('room:vote')
   async handleVote(@MessageBody() payload: VoteActionPayload, @ConnectedSocket() client: Socket) {
@@ -455,8 +455,8 @@ export class StudyRoomsGateway implements OnGatewayConnection, OnGatewayDisconne
     if (!this.checkRateLimit(ctx, 'room:shareReq', client)) return;
     this.server.to(roomId).emit('room:shareRequested', {
       userId: ctx.userId,
-      nickname: ctx.nickname,
+      username: ctx.username,
     });
-    this.logger.log(`[SHARE] ${ctx.nickname} requested screen share in ${roomId}`);
+    this.logger.log(`[SHARE] ${ctx.username} requested screen share in ${roomId}`);
   }
 }

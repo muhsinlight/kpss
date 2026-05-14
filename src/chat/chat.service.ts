@@ -80,7 +80,7 @@ export class ChatService {
       if (!chatPartners.has(partner.id)) {
         chatPartners.set(partner.id, {
           partnerId: partner.id,
-          partnerNickname: partner.nickname || partner.username,
+          partnerUsername: partner.username,
           lastMessage: msg.content,
           lastMessageAt: msg.createdAt,
           unreadCount: msg.receiver.id === userId && !msg.isRead ? 1 : 0,

@@ -7,11 +7,10 @@ import { successResponse, errorResponse } from '../common/utils/response';
 @UseGuards(JwtAuthGuard)
 export class FriendsController {
   constructor(private readonly friendsService: FriendsService) {}
-  @Get('me/nickname')
-  async getMyNickname(@Req() req: any, @Res() res: Response) {
+  @Get('me/username')
+  async getMyUsername(@Req() req: any, @Res() res: Response) {
     try {
-      const nickname = await this.friendsService.ensureNickname(req.user.sub);
-      return successResponse(res, { nickname }, 'Nickname getirildi');
+      return successResponse(res, { username: req.user.username }, 'Username getirildi');
     } catch (error: any) {
       return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
     }
@@ -19,19 +18,19 @@ export class FriendsController {
   @Get('search')
   async searchUsers(@Req() req: any, @Res() res: Response, @Query('q') query: string) {
     try {
-      const results = await this.friendsService.searchByNickname(query, req.user.sub);
+      const results = await this.friendsService.searchByUsername(query, req.user.sub);
       return successResponse(res, results, 'Arama sonuçları');
     } catch (error: any) {
       return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
   @Post('request')
-  async sendRequest(@Req() req: any, @Res() res: Response, @Body('nickname') nickname: string) {
+  async sendRequest(@Req() req: any, @Res() res: Response, @Body('username') username: string) {
     try {
-      if (!nickname) {
-        return errorResponse(res, 'Nickname gerekli', HttpStatus.BAD_REQUEST);
+      if (!username) {
+        return errorResponse(res, 'Username gerekli', HttpStatus.BAD_REQUEST);
       }
-      const friendship = await this.friendsService.sendRequest(req.user.sub, nickname);
+      const friendship = await this.friendsService.sendRequest(req.user.sub, username);
       return successResponse(res, { friendshipId: friendship.id }, 'Arkadaşlık isteği gönderildi', HttpStatus.CREATED);
     } catch (error: any) {
       return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
@@ -72,7 +71,7 @@ export class FriendsController {
         friendshipId: r.id,
         from: {
           id: r.requester.id,
-          nickname: r.requester.nickname,
+          username: r.requester.username,
           level: r.requester.level,
         },
         sentAt: r.createdAt,

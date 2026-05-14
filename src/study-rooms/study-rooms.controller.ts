@@ -45,7 +45,7 @@ export class StudyRoomsController {
         content: m.content,
         type: m.type,
         senderId: m.senderId,
-        senderNickname: m.sender?.nickname || m.sender?.username || 'Anonim',
+        senderUsername: m.sender?.username || 'Anonim',
         createdAt: m.createdAt,
       }));
       return successResponse(res, mapped, 'Mesaj geçmişi');

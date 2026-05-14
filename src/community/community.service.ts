@@ -62,7 +62,7 @@ export class CommunityService {
       createdAt: saved.createdAt,
       author: {
         id: user.id,
-        nickname: user.nickname || user.username,
+        username: user.username,
       },
     };
   }
@@ -129,7 +129,7 @@ export class CommunityService {
       createdAt: saved.createdAt,
       author: {
         id: saved.author.id,
-        nickname: saved.author.nickname || saved.author.username,
+        username: saved.author.username,
       },
     };
   }
@@ -150,12 +150,12 @@ export class CommunityService {
         createdAt: c.createdAt,
         author: {
           id: c.author?.id,
-          nickname: c.author?.nickname || c.author?.username || 'Anonim',
+          username: c.author?.username || 'Anonim',
         },
       })),
       author: {
         id: post.author?.id,
-        nickname: post.author?.nickname || post.author?.username || 'Anonim',
+        username: post.author?.username || 'Anonim',
       },
       createdAt: post.createdAt,
     };

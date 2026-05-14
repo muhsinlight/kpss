@@ -1,12 +1,11 @@
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from '../app.module';
-import { UsersService } from '../users/user.service';
-import { AuthService } from '../auth/auth.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { StudyRoom, RoomCategory } from '../study-rooms/entities/study-room.entity';
 import { Repository } from 'typeorm';
-import { User } from '../users/user.entity';
-import { generateNickname } from '../users/nickname.generator';
+import { AppModule } from '../app.module';
+import { AuthService } from '../auth/auth.service';
+import { RoomCategory, StudyRoom } from '../study-rooms/entities/study-room.entity';
+import { User, UserRole } from '../users/user.entity';
+import { UsersService } from '../users/user.service';
 
 async function bootstrap() {
   const app = await NestFactory.createApplicationContext(AppModule);
@@ -30,8 +29,7 @@ async function bootstrap() {
     });
     admin = await usersService.findByUsername(adminEmail);
     if (admin) {
-      admin.role = 'ADMIN';
-      admin.nickname = 'Baş Asistan';
+      admin.role = UserRole.ADMIN;
       await userRepo.save(admin);
     }
     console.log(`Admin created: ${adminEmail}`);
@@ -54,10 +52,9 @@ async function bootstrap() {
       if (user) {
         user.xp = Math.floor(Math.random() * 5000) + 500;
         user.level = Math.floor(user.xp / 1000) + 1;
-        user.nickname = generateNickname();
         await userRepo.save(user);
       }
-      console.log(`Dummy user created: ${email} (${user?.nickname})`);
+      console.log(`Dummy user created: ${email}`);
     }
   }
 

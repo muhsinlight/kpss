@@ -190,7 +190,7 @@ export class StudyRoomsService {
     });
     return members.map(m => ({
       userId: m.userId,
-      nickname: m.user.nickname || m.user.username,
+      username: m.user.username,
       role: m.role,
       isOnline: m.isOnline,
       joinedAt: m.joinedAt,

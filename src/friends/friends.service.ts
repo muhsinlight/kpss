@@ -3,7 +3,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { Friendship, FriendshipStatus } from './entities/friendship.entity';
 import { User } from '../users/user.entity';
-import { generateNickname } from '../users/nickname.generator';
 @Injectable()
 export class FriendsService {
   constructor(
@@ -12,31 +11,12 @@ export class FriendsService {
     @InjectRepository(User)
     private readonly userRepo: Repository<User>
   ) {}
-  async ensureNickname(userId: string): Promise<string> {
-    const user = await this.userRepo.findOne({ where: { id: userId } });
-    if (!user) throw new NotFoundException('Kullanıcı bulunamadı');
-    if (user.nickname) return user.nickname;
-    let nickname: string;
-    let attempts = 0;
-    do {
-      nickname = generateNickname();
-      const existing = await this.userRepo.findOne({ where: { nickname } });
-      if (!existing) break;
-      attempts++;
-    } while (attempts < 20);
-    if (attempts >= 20) {
-      const uniqueSuffix = Math.random().toString(36).substring(2, 8) + Date.now().toString(36).substring(4);
-      nickname = `Kullanıcı_${uniqueSuffix}`;
-    }
-    await this.userRepo.update(userId, { nickname });
-    return nickname;
-  }
-  async sendRequest(requesterId: string, addresseeNickname: string): Promise<Friendship> {
+  async sendRequest(requesterId: string, addresseeUsername: string): Promise<Friendship> {
     const addressee = await this.userRepo.findOne({
-      where: { nickname: addresseeNickname },
+      where: { username: addresseeUsername },
     });
     if (!addressee) {
-      throw new NotFoundException(`"${addresseeNickname}" nicknameli kullanıcı bulunamadı`);
+      throw new NotFoundException(`"${addresseeUsername}" kullanıcı adına sahip kullanıcı bulunamadı`);
     }
     if (addressee.id === requesterId) {
       throw new BadRequestException('Kendine arkadaşlık isteği gönderemezsin');
@@ -134,24 +114,24 @@ export class FriendsService {
       return {
         friendshipId: f.id,
         id: friend.id,
-        nickname: friend.nickname,
+        username: friend.username,
         level: friend.level,
         since: f.updatedAt,
       };
     });
   }
-  async searchByNickname(query: string, currentUserId: string): Promise<any[]> {
+  async searchByUsername(query: string, currentUserId: string): Promise<any[]> {
     if (!query || query.length < 2) return [];
     const users = await this.userRepo
       .createQueryBuilder('u')
-      .where('u.nickname ILIKE :query', { query: `%${query}%` })
+      .where('u.username ILIKE :query', { query: `%${query}%` })
       .andWhere('u.id != :uid', { uid: currentUserId })
-      .select(['u.id', 'u.nickname', 'u.level'])
+      .select(['u.id', 'u.username', 'u.level'])
       .limit(10)
       .getMany();
     return users.map(u => ({
       id: u.id,
-      nickname: u.nickname,
+      username: u.username,
       level: u.level,
     }));
   }

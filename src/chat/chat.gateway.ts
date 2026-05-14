@@ -116,7 +116,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           id: msg.id,
           roomId,
           senderId: msg.sender.id,
-          senderName: msg.sender.nickname || msg.sender.username,
+          senderName: msg.sender.username,
           message: msg.content,
           timestamp: msg.createdAt.toISOString(),
           isRead: msg.isRead,
@@ -156,7 +156,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           id: savedMsg.id,
           roomId,
           senderId: userId,
-          senderName: savedMsg.sender?.nickname || savedMsg.sender?.username || 'Kullanıcı',
+          senderName: savedMsg.sender?.username || 'Kullanıcı',
           message,
           timestamp: savedMsg.createdAt.toISOString(),
         };
@@ -171,7 +171,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
             receiverSocket.emit('dm_notification', {
               roomId,
               senderId: userId,
-              senderName: savedMsg.sender?.nickname || savedMsg.sender?.username || 'Kullanıcı',
+              senderName: savedMsg.sender?.username || 'Kullanıcı',
               preview: message.substring(0, 100),
               timestamp: savedMsg.createdAt.toISOString(),
             });
