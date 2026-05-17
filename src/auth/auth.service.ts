@@ -36,6 +36,9 @@ export class AuthService {
       if (!parentUser) {
         throw new BadRequestException(RESPONSE_MESSAGES.AUTH.INVALID_CHILD_CODE);
       }
+      if (parentUser.parentId) {
+        throw new BadRequestException('Bu öğrenci zaten başka bir ebeveyne bağlı.');
+      }
     }
     const user = this.repo.create({
       ...dto,

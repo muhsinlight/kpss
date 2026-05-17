@@ -231,6 +231,9 @@ Yanıt Akışı:
       3. Bu soruyla aynı konuda 2 adet benzer KPSS formatında yeni soru üret.
       4. Yanıtı mutlaka JSON formatında ver.
 
+      ÖNEMLİ KURALLAR:
+      - Üretilen benzer soruların "question" alanında ASLA A), B), C), D), E) şıklarını/seçeneklerini listeleme. "question" alanı sadece sorunun gövdesini (metnini ve soru kökünü) içermelidir. Şıklar SADECE "options" dizisinde yer almalıdır.
+
       İstenen JSON Yapısı:
       {
         "originalQuestion": "Orijinal soru metni",

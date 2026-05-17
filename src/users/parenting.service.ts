@@ -16,6 +16,9 @@ export class ParentingService {
     private examRepo: Repository<ExamResult>
   ) {}
   async linkChild(parentId: string, childCode: string) {
+    if (!parentId) {
+      throw new BadRequestException('Ebeveyn bilgisi geçerli değil.');
+    }
     const child = await this.userRepo.findOne({ where: { childCode } });
     if (!child) {
       throw new NotFoundException('Bu koda sahip bir öğrenci bulunamadı.');
@@ -27,6 +30,9 @@ export class ParentingService {
     return this.userRepo.save(child);
   }
   async getChildren(parentId: string) {
+    if (!parentId) {
+      return [];
+    }
     const children = await this.userRepo.find({ where: { parentId } });
     const childrenData = await Promise.all(
       children.map(async child => {

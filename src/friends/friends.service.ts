@@ -98,6 +98,16 @@ export class FriendsService {
       order: { createdAt: 'DESC' },
     });
   }
+  async getSentRequests(userId: string): Promise<Friendship[]> {
+    return this.friendshipRepo.find({
+      where: {
+        requesterId: userId,
+        status: FriendshipStatus.PENDING,
+      },
+      relations: ['addressee'],
+      order: { createdAt: 'DESC' },
+    });
+  }
   async getFriends(userId: string): Promise<any[]> {
     const friendships = await this.friendshipRepo
       .createQueryBuilder('f')

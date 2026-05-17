@@ -81,6 +81,24 @@ export class FriendsController {
       return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
     }
   }
+  @Get('sent-requests')
+  async getSentRequests(@Req() req: any, @Res() res: Response) {
+    try {
+      const requests = await this.friendsService.getSentRequests(req.user.sub);
+      const mapped = requests.map(r => ({
+        friendshipId: r.id,
+        to: {
+          id: r.addressee.id,
+          username: r.addressee.username,
+          level: r.addressee.level,
+        },
+        sentAt: r.createdAt,
+      }));
+      return successResponse(res, mapped, 'Gönderilen istekler');
+    } catch (error: any) {
+      return errorResponse(res, error.message, error.status || HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
   @Delete(':id')
   async removeFriend(@Req() req: any, @Res() res: Response, @Param('id') id: string) {
     try {
