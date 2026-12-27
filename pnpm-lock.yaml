@@ -70,6 +70,9 @@ importers:
       google-tts-api:
         specifier: ^2.0.2
         version: 2.0.2
+      jsonwebtoken:
+        specifier: ^9.0.3
+        version: 9.0.3
       nest-winston:
         specifier: ^1.10.2
         version: 1.10.2(@nestjs/common@11.2.12(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2))(winston@3.19.0)
@@ -119,6 +122,9 @@ importers:
       '@types/jest':
         specifier: ^30.0.0
         version: 30.0.0
+      '@types/jsonwebtoken':
+        specifier: ^9.0.10
+        version: 9.0.10
       '@types/multer':
         specifier: ^2.1.0
         version: 2.3.0
