@@ -18,6 +18,6 @@ export function cleanMathString(str: string): string {
     .replace(/sayılard'/g, 'sayıları')
     .replace(/toplamd'/g, 'toplamı')
     .replace(/sayısdn/g, 'sayısın')
-    .replace(/\\s{2,}/g, ' ')
+    .replace(/[ \t]{2,}/g, ' ')
     .trim();
 }
